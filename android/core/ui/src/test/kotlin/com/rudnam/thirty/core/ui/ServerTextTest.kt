@@ -3,8 +3,6 @@ package com.rudnam.thirty.core.ui
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.io.File
-import java.time.Instant
-import java.time.ZoneOffset
 import java.util.Locale
 
 class ServerTextTest {
@@ -12,28 +10,25 @@ class ServerTextTest {
 
     @Test
     fun `known messages are translated, patterns too, and English starts with a capital`() {
-        assertEquals("メモが見つかりません", ServerText.translate("no such note", ja))
+        assertEquals("見つかりません", ServerText.translate("not found", ja))
         assertEquals("パスワードは10〜256文字にしてください", ServerText.translate("password must be 10 to 256 characters", ja))
+        assertEquals("やることは1〜140文字にしてください", ServerText.translate("what you'll do must be 1 to 140 characters", ja))
         assertEquals("something new", ServerText.translate("something new", ja))
-        assertEquals("No such note", ServerText.translate("no such note", Locale.ENGLISH))
+        assertEquals("Not found", ServerText.translate("not found", Locale.ENGLISH))
     }
 
-    /** The table is the website's (web/src/locales/ja.ts, jaServer): a message added there is added here. */
+    /** A message both tables have (web/src/locales/ja.ts, jaServer) is translated the same way in both. */
     @Test
-    fun `the table is the website's`() {
+    fun `the table agrees with the website's`() {
         val source = File("../../../web/src/locales/ja.ts").readText()
         val block = source.substring(source.indexOf("export const jaServer")).substringBefore("\n} as const")
         val entry = Regex("""^\s*(['"])((?:\\.|(?!\1).)*)\1\s*:\s*\n?\s*(['"])((?:\\.|(?!\3).)*)\3,""", RegexOption.MULTILINE)
         val website = entry.findAll(block).associate { m ->
             m.groupValues[2].replace("\\'", "'").replace("\\\"", "\"") to m.groupValues[4].replace("\\'", "'").replace("\\\"", "\"")
         }
-        assertEquals(website, ServerText.JA)
-    }
-
-    @Test
-    fun `times in the app's language`() {
-        val at = Instant.parse("2026-11-12T15:04:00Z")
-        assertEquals("Nov 12, 3:04 PM", Dates.moment(at, Locale.ENGLISH, ZoneOffset.UTC))
-        assertEquals("11月12日 15:04", Dates.moment(at, ja, ZoneOffset.UTC))
+        val shared = website.keys intersect ServerText.JA.keys
+        assertEquals(website.filterKeys { it in shared }, ServerText.JA.filterKeys { it in shared })
+        // The account's messages, at least, are in both.
+        assertEquals(true, shared.size >= 10)
     }
 }

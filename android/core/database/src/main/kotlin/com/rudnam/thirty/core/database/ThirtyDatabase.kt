@@ -40,18 +40,21 @@ data class DayEntity(
 )
 
 /** Null for a status this build doesn't know (written by a newer one). */
-fun DayEntity.asModel(): Day? = Day(
-    date = LocalDate.parse(date),
-    target = target,
-    at = When.of(at),
-    status = Status.of(status) ?: return null,
-    elapsedMs = elapsedMs,
-    runStartedAt = runStartedAt?.let(Instant::ofEpochMilli),
-    rolledFrom = rolledFrom?.let(LocalDate::parse),
-    completedAt = completedAt?.let(Instant::ofEpochMilli),
-    line = line,
-    updatedAt = Instant.ofEpochMilli(updatedAt),
-)
+fun DayEntity.asModel(): Day? {
+    val status = Status.of(status) ?: return null
+    return Day(
+        date = LocalDate.parse(date),
+        target = target,
+        at = When.of(at),
+        status = status,
+        elapsedMs = elapsedMs,
+        runStartedAt = runStartedAt?.let(Instant::ofEpochMilli),
+        rolledFrom = rolledFrom?.let(LocalDate::parse),
+        completedAt = completedAt?.let(Instant::ofEpochMilli),
+        line = line,
+        updatedAt = Instant.ofEpochMilli(updatedAt),
+    )
+}
 
 fun Day.asEntity() = DayEntity(
     date = date.toString(),

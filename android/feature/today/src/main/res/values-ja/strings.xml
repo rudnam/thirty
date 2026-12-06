@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="the_thread">これまで</string>
+    <string name="settings">設定</string>
+    <string name="back">戻る</string>
+    <string name="cancel">キャンセル</string>
+
+    <string name="greeting_morning">おはようございます</string>
+    <string name="greeting_afternoon">こんにちは</string>
+    <string name="greeting_evening">こんばんは</string>
+    <string name="change_eyebrow">今日は別のことを</string>
+    <string name="what_question">今日、意識してやることは？</string>
+    <string name="what_placeholder">ひとつだけ。小さくていい。</string>
+    <string name="again">もう一度</string>
+    <string name="again_hint">しんどい日は、ワンタップで。</string>
+    <string name="next_when">次へ: いつ</string>
+    <string name="when_question">いつ？</string>
+    <string name="pick_a_time">時刻を選ぶ</string>
+    <string name="when_quiet">その時までは静かにしています。</string>
+    <string name="when_open">決めなくても大丈夫。今日のどこかでできれば十分です。</string>
+    <string name="set_for">%1$sに設定</string>
+    <string name="any_time_today">今日のどこかで</string>
+
+    <string name="today">今日、意識してやること</string>
+    <string name="today_carried">今日、昨日から持ち越し</string>
+    <string name="begin">はじめる</string>
+    <string name="thirty_min">30分</string>
+    <string name="change">変更</string>
+    <string name="move_to_tomorrow">明日にまわす</string>
+
+    <string name="from_yesterday">%1$s（昨日から）</string>
+    <string name="left">残り</string>
+    <string name="paused">一時停止中</string>
+    <string name="past_thirty">30分を超えて</string>
+    <string name="time_up">30分たちました</string>
+    <string name="keep_going_hint">続けてもかまいません</string>
+    <string name="pause">一時停止</string>
+    <string name="resume">再開</string>
+    <string name="finish_early">早めに終える</string>
+    <string name="done">完了</string>
+    <string name="keep_going">続ける</string>
+
+    <plurals name="minutes_on_purpose">
+        <item quantity="other">%1$d分、意識して</item>
+    </plurals>
+    <string name="line_question">今日をひとことで？</string>
+    <string name="line_placeholder">やったこと、気づいたこと。</string>
+    <string name="line_optional">書かなくても、今日はちゃんと数えます。</string>
+    <string name="keep_it">残す</string>
+    <string name="skip">スキップ</string>
+    <string name="add_line">ひとことを書く</string>
+    <string name="edit_line">ひとことを直す</string>
+    <plurals name="month_count">
+        <item quantity="other">%2$d日のうち%1$d日、意識して過ごしました</item>
+    </plurals>
+    <string name="read_the_thread">これまで</string>
+    <string name="moved">明日にまわしました。それで大丈夫。</string>
+    <string name="see_you_tomorrow">また明日。</string>
+</resources>

@@ -3,4 +3,18 @@
     <string name="offline">サーバーに接続できませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="went_wrong">問題が発生しました。もう一度お試しください。</string>
     <string name="back">戻る</string>
+    <string name="moment_before_work">仕事の前</string>
+    <string name="moment_lunch">お昼</string>
+    <string name="moment_after_work">仕事のあと</string>
+    <string name="moment_before_bed">寝る前</string>
+    <string name="moment_at">%1$s · %2$s</string>
+    <string name="in_a_minute">もうすぐ</string>
+    <string name="in_minutes">あと%1$d分</string>
+    <string name="in_hours">あと%1$d時間</string>
+    <string name="in_hours_minutes">あと%1$d時間%2$d分</string>
+    <string name="minutes">%1$d分</string>
+    <string name="hours">%1$d時間</string>
+    <string name="hours_minutes">%1$d時間%2$d分</string>
+    <string name="time_ok">OK</string>
+    <string name="time_cancel">キャンセル</string>
 </resources>

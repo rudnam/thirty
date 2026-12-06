@@ -120,7 +120,7 @@ internal class OfflineFirstDaysRepository @Inject constructor(
 
     override suspend fun sendPending(): Outcome<Unit> {
         var adopted = false
-        val result = sync.withLock {
+        val result: Outcome<Unit> = sync.withLock {
             for (waiting in withContext(io) { dao.outbox() }.filter { it.error == null }) {
                 val day = withContext(io) { dao.day(waiting.date) } ?: run {
                     withContext(io) { dao.unqueue(waiting.date) }
@@ -135,10 +135,11 @@ internal class OfflineFirstDaysRepository @Inject constructor(
                     }
                     // Refused (it never should be): it waits, with why, until the day changes again.
                     is Outcome.Refused -> withContext(io) { dao.refuse(waiting.date, o.message) }
-                    Outcome.Offline, Outcome.SignedOut -> return@withLock o
+                    Outcome.Offline -> return@withLock Outcome.Offline
+                    Outcome.SignedOut -> return@withLock Outcome.SignedOut
                 }
             }
-            Outcome.Done(Unit)
+            Outcome.Done(Unit) as Outcome<Unit>
         }
         // The server had a newer day (changed on another device): the phone follows it.
         if (adopted) effects.update(all())

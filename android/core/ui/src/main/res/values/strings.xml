@@ -3,4 +3,19 @@
     <string name="offline">Couldn’t reach the server. Check the connection and try again.</string>
     <string name="went_wrong">Something went wrong. Try again.</string>
     <string name="back">Back</string>
+    <string name="moment_before_work">Before work</string>
+    <string name="moment_lunch">Lunch</string>
+    <string name="moment_after_work">After work</string>
+    <string name="moment_before_bed">Before bed</string>
+    <!-- A named moment and its time: "After work · 6:00 pm". -->
+    <string name="moment_at">%1$s · %2$s</string>
+    <string name="in_a_minute">In a minute</string>
+    <string name="in_minutes">In %1$d min</string>
+    <string name="in_hours">In %1$d h</string>
+    <string name="in_hours_minutes">In %1$d h %2$d min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours">%1$d h</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="time_ok">OK</string>
+    <string name="time_cancel">Cancel</string>
 </resources>

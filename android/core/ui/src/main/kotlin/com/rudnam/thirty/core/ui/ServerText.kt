@@ -9,7 +9,7 @@ import java.util.Locale
  * The server's messages (refusals) are written in English. In Japanese, the
  * known ones are translated, as the website does (web/src/i18n.tsx; this
  * table is jaServer in web/src/locales/ja.ts, and ServerTextTest keeps the
- * two the same). A pattern's {name} matches anything. English ones start
+ * messages both have the same). A pattern's {name} matches anything. English ones start
  * with a capital, as sentences.
  */
 object ServerText {
@@ -51,8 +51,9 @@ object ServerText {
         "password must be {min} to {max} characters" to "パスワードは{min}〜{max}文字にしてください",
         "an account with this email already exists" to "このメールアドレスのアカウントはすでにあります",
         "email or password is incorrect" to "メールアドレスまたはパスワードが正しくありません",
-        "a note must be 1 to {max} characters" to "メモは1〜{max}文字にしてください",
-        "no such note" to "メモが見つかりません",
+        "what you'll do must be 1 to {max} characters" to "やることは1〜{max}文字にしてください",
+        "when must be a moment of the day or a time like 07:30" to "時間帯か、07:30のような時刻を選んでください",
+        "the line must be at most {max} characters" to "ひとことは{max}文字以内にしてください",
         "not found" to "見つかりません",
         "that sign-in took too long; try again" to "ログインに時間がかかりすぎました。もう一度お試しください",
         "the demo can't do this; create an account to use it" to "デモではこの操作はできません。使うにはアカウントを作成してください",

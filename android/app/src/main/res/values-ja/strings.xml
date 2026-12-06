@@ -11,6 +11,8 @@
     <string name="confirm_again">再送する</string>
     <string name="confirm_sent">送信しました。%1$s の受信箱をご確認ください。</string>
 
+    <string name="your_day">一日の時間</string>
+    <string name="your_day_hint">「仕事の前」「お昼」などの時刻です。選んだ日は、この時刻にお知らせします。</string>
     <string name="settings">設定</string>
     <string name="account">アカウント</string>
     <string name="signed_in_as">ログイン中</string>
@@ -29,4 +31,29 @@
     <string name="delete_email">確認のためメールアドレスを入力</string>
     <string name="delete_confirm">削除</string>
     <string name="cancel">キャンセル</string>
+
+    <!-- Notifications. -->
+    <string name="channel_session">セッション中</string>
+    <string name="channel_time_up">30分たったとき</string>
+    <string name="channel_reminder">リマインダー</string>
+    <string name="until_time">%1$sまで</string>
+    <string name="past_thirty">30分を過ぎました。好きなだけ続けてください。</string>
+    <string name="paused_left">一時停止中 · 残り%1$d分</string>
+    <string name="paused_past">一時停止中 · ここまで%1$d分</string>
+    <string name="time_up_body">30分たちました。ここで終えるか、続けるか。</string>
+    <string name="reminder_body">%1$sにやると決めた時間です。準備ができたらどうぞ。</string>
+    <string name="reminder_before_work">仕事の前</string>
+    <string name="reminder_lunch">お昼</string>
+    <string name="reminder_after_work">仕事のあと</string>
+    <string name="reminder_before_bed">寝る前</string>
+    <string name="action_begin">始める</string>
+    <string name="action_pause">一時停止</string>
+    <string name="action_resume">再開</string>
+    <string name="action_done">完了</string>
+    <string name="action_keep_going">続ける</string>
+    <string name="action_tomorrow">明日に</string>
+
+    <!-- Settings: the time-up alert. -->
+    <string name="exact_alarms">30分ちょうどにお知らせ</string>
+    <string name="exact_alarms_off">オフ：お知らせが数分遅れることがあります。タップして許可します。</string>
 </resources>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="the_thread">The thread</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="cancel">Cancel</string>
+
+    <!-- Choosing. -->
+    <string name="greeting_morning">Good morning</string>
+    <string name="greeting_afternoon">Good afternoon</string>
+    <string name="greeting_evening">Good evening</string>
+    <string name="change_eyebrow">Something else today</string>
+    <string name="what_question">What will you do on purpose today?</string>
+    <string name="what_placeholder">One thing. Small is fine.</string>
+    <string name="again">Again</string>
+    <string name="again_hint">One tap is enough on a hard day.</string>
+    <string name="next_when">Next: when</string>
+    <string name="when_question">When?</string>
+    <string name="pick_a_time">Pick a time</string>
+    <string name="when_quiet">I’ll stay quiet until then.</string>
+    <string name="when_open">Or leave it open. Any time today counts.</string>
+    <string name="set_for">Set for %1$s</string>
+    <string name="any_time_today">Any time today</string>
+
+    <!-- Chosen. -->
+    <string name="today">Today, on purpose</string>
+    <string name="today_carried">Today, carried over from yesterday</string>
+    <string name="begin">Begin</string>
+    <string name="thirty_min">30 min</string>
+    <string name="change">Change</string>
+    <string name="move_to_tomorrow">Move to tomorrow</string>
+
+    <!-- The half hour. -->
+    <string name="from_yesterday">%1$s, from yesterday</string>
+    <string name="left">left</string>
+    <string name="paused">paused</string>
+    <string name="past_thirty">past thirty</string>
+    <string name="time_up">Thirty minutes</string>
+    <string name="keep_going_hint">keep going if you like</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="finish_early">Finish early</string>
+    <string name="done">Done</string>
+    <string name="keep_going">Keep going</string>
+
+    <!-- After. -->
+    <plurals name="minutes_on_purpose">
+        <item quantity="one">%1$d minute, on purpose</item>
+        <item quantity="other">%1$d minutes, on purpose</item>
+    </plurals>
+    <string name="line_question">One line for today?</string>
+    <string name="line_placeholder">What you did, or what you noticed.</string>
+    <string name="line_optional">Optional. Skipping still counts.</string>
+    <string name="keep_it">Keep it</string>
+    <string name="skip">Skip</string>
+    <string name="add_line">Add a line</string>
+    <string name="edit_line">Change the line</string>
+    <plurals name="month_count">
+        <item quantity="one">%1$d of %2$d day on purpose</item>
+        <item quantity="other">%1$d of %2$d days on purpose</item>
+    </plurals>
+    <string name="read_the_thread">The thread</string>
+    <string name="moved">Moved to tomorrow. That’s allowed.</string>
+    <string name="see_you_tomorrow">See you tomorrow.</string>
+</resources>

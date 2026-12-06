@@ -3,6 +3,7 @@ package com.rudnam.thirty.ui
 import com.rudnam.thirty.core.data.Outcome
 import com.rudnam.thirty.core.datastore.Appearance
 import com.rudnam.thirty.core.model.Me
+import com.rudnam.thirty.core.model.Moment
 import com.rudnam.thirty.core.testing.FakeUserRepository
 import com.rudnam.thirty.core.testing.MainDispatcherRule
 import com.rudnam.thirty.core.testing.TestPreferences
@@ -15,6 +16,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.time.LocalTime
 
 class SettingsViewModelTest {
     @get:Rule
@@ -30,6 +32,16 @@ class SettingsViewModelTest {
         backgroundScope.launch(main.dispatcher) { vm.state.collect {} }
         vm.setAppearance(Appearance.Dark)
         assertEquals(Appearance.Dark, vm.state.value.appearance)
+    }
+
+    @Test
+    fun `the day's moments are this phone's own, and kept`() = runTest {
+        val vm = viewModel()
+        backgroundScope.launch(main.dispatcher) { vm.state.collect {} }
+        assertEquals(LocalTime.of(18, 0), vm.state.value.moments.of(Moment.AfterWork))
+        vm.setMoment(Moment.AfterWork, LocalTime.of(19, 15))
+        assertEquals(LocalTime.of(19, 15), vm.state.value.moments.of(Moment.AfterWork))
+        assertEquals(LocalTime.of(12, 30), vm.state.value.moments.of(Moment.Lunch))
     }
 
     @Test

@@ -1,6 +1,6 @@
 # Android app
 
-The Android app is a native app (Kotlin, Jetpack Compose, Material 3, following Android's recommended architecture): signing in, and the notes example. It talks to the same API as the website (`web/`), which stays for browsers; nothing of the website is inside the app.
+The Android app is a native app (Kotlin, Jetpack Compose, Material 3, following Android's recommended architecture): signing in, and Thirty itself: one thing on purpose each day, for at least thirty minutes, and the thread of days behind it. It talks to the same API as the website (`web/`), which stays for browsers; nothing of the website is inside the app.
 
 - Package `com.rudnam.thirty`, which can't change once the app is published. `scripts/new-app.sh` renames it for a new app.
 - It talks to https://thirty.rudnam.com (`thirty.server` in `gradle.properties`, or `-Pthirty.server=…`).
@@ -26,7 +26,7 @@ To run it against `./preview.sh` in the emulator: `./gradlew installDebug -Pthir
 
 ```sh
 cd android && ./gradlew testDebugUnitTest                                   # every module's tests, on the JVM
-cd android && ./gradlew :feature:notes:testDebugUnitTest --tests '*Notes*'  # one module, some tests
+cd android && ./gradlew :feature:today:testDebugUnitTest --tests '*ViewModel*' # one module, some tests
 cd android && ./gradlew testDebugUnitTest -Proborazzi.test.record=true      # and draw every screen
 ```
 
@@ -95,22 +95,21 @@ One activity, Compose screens with a ViewModel each, data flowing one way, an of
 
 | Module | What it is |
 |---|---|
-| `app` | The activity, the scaffold and navigation (`ThirtyApp`), the update notice, and `ThirtyApplication`. |
+| `app` | The activity, navigation (`ThirtyApp`), the update notice, settings (the day's moments, appearance, account), `ThirtyApplication`, and `system/`: the time-up alarm, the reminder at the chosen time, the session notification with its buttons, and setting alarms again after a restart (`SystemEffects`, the receivers). |
 | `feature/signin` | Signing in: email and password, creating an account, Google in a Custom Tab, and the demo. |
-| `feature/notes` | **The example**: the notes list, as on the website. |
-| `core/model` | The app's types, in plain Kotlin. |
+| `feature/today` | The day: choosing one thing (with one tap on past ones) and when, the thirty minutes (start, pause, time up, keep going, done, move to tomorrow), one line after, and the calm finished day. |
+| `feature/thread` | The thread: every day so far, month by month, like a diary; a gap is a dot. |
+| `core/model` | The app's types, in plain Kotlin, and the days' reducer (`reduce`, `settle`): every change to a day, the same on the phone as on the server. |
 | `core/network` | The API client; it signs requests in as the app (below). |
-| `core/database` | Room (`ThirtyDatabase`): the phone's copy of the server's answers. |
-| `core/data` | Repositories, offline first: screens read the database, and a refresh brings it up to date from the server. Changes go to the server first. Also the update check (`/api/downloads`). |
-| `core/datastore` | The session token (encrypted with an Android Keystore key) and the user's preferences. |
-| `core/designsystem`, `core/ui` | The theme (the website's colours and font, converted by `fonts.py`) and shared pieces of screens. |
+| `core/database` | Room (`ThirtyDatabase`): the days, the outbox of days waiting to go to the server, and the sync cursor. |
+| `core/data` | Repositories, offline first: a change to a day is made on the phone and queued, sent when there's a connection (`PUT /api/days/{date}`, the newest `updated_at` wins and the server's newer copy is adopted), and a refresh reads what changed since the last one (`GET /api/days?since=`). Also the update check (`/api/downloads`). |
+| `core/datastore` | The session token (encrypted with an Android Keystore key) and the phone's preferences: appearance, the clock times of the day's moments, and whether today's line was skipped. |
+| `core/designsystem`, `core/ui` | The theme (ink on paper with one ember accent, light and dark; Inter Tight converted by `fonts.py`, Newsreader for the lines) and shared pieces of screens (dates and times in the app's language, the thread's rows). |
 | `core/common`, `core/testing` | Dispatchers and the clock, injected; fakes and sample data for tests. |
 
 Versions are in `gradle/libs.versions.toml`, and the shared module setup in `build-logic`. Strings are resources in English and Japanese (`values-ja`), worded as the website's.
 
 **To add a screen** for a feature: its calls in `core/network`, a repository in `core/data` (and a table in `core/database` if it should work offline), the screen and its ViewModel in a new `feature/<name>` module (included in `settings.gradle.kts`), its strings in both languages, and a test that draws it.
-
-**To remove the example**, delete `feature/notes`, its line in `settings.gradle.kts`, and the notes parts of `core/*` and `app`'s navigation.
 
 ## How the app signs in
 

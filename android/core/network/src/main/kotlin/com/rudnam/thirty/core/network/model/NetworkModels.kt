@@ -67,18 +67,21 @@ data class NetworkDays(val days: List<NetworkDay> = emptyList(), val cursor: Lon
 private fun instant(s: String): Instant = OffsetDateTime.parse(s).toInstant()
 
 /** Null for a status this build doesn't know (a newer server's): the day is left alone. */
-fun NetworkDay.asModel(): Day? = Day(
-    date = LocalDate.parse(date),
-    target = target,
-    at = When.of(at),
-    status = Status.of(status) ?: return null,
-    elapsedMs = elapsedMs,
-    runStartedAt = runStartedAt?.let(::instant),
-    rolledFrom = rolledFrom?.let(LocalDate::parse),
-    completedAt = completedAt?.let(::instant),
-    line = line,
-    updatedAt = instant(updatedAt),
-)
+fun NetworkDay.asModel(): Day? {
+    val status = Status.of(status) ?: return null
+    return Day(
+        date = LocalDate.parse(date),
+        target = target,
+        at = When.of(at),
+        status = status,
+        elapsedMs = elapsedMs,
+        runStartedAt = runStartedAt?.let(::instant),
+        rolledFrom = rolledFrom?.let(LocalDate::parse),
+        completedAt = completedAt?.let(::instant),
+        line = line,
+        updatedAt = instant(updatedAt),
+    )
+}
 
 fun Day.asNetwork() = NetworkDay(
     date = date.toString(),

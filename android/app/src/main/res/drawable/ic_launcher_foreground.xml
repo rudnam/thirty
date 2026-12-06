@@ -1,11 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- web/public/icon.svg's circle, at the same size on the 108dp adaptive-icon canvas. -->
+<!-- A few days of the thread: thin day bars, a gap's dot, and today's ember, inside the 66dp safe zone. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#F7F6F2"
-        android:pathData="M54,28.7a25.3,25.3 0,1 1,0 50.6a25.3,25.3 0,1 1,0 -50.6z" />
+        android:strokeColor="#F3F3F1"
+        android:strokeWidth="3.4"
+        android:strokeLineCap="round"
+        android:pathData="M34,66V51 M42,66V42 M50,66V48 M66,66V46" />
+    <path
+        android:fillColor="#6E6E72"
+        android:pathData="M58,66m-2.2,0a2.2,2.2 0,1 1,4.4 0a2.2,2.2 0,1 1,-4.4 0" />
+    <path
+        android:fillColor="#FF5A33"
+        android:pathData="M74,66m-3,0a3,3 0,1 1,6 0a3,3 0,1 1,-6 0" />
 </vector>
