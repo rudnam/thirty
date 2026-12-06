@@ -14,6 +14,7 @@ import (
 
 	"github.com/rudnam/thirty/internal/account"
 	"github.com/rudnam/thirty/internal/config"
+	"github.com/rudnam/thirty/internal/days"
 	"github.com/rudnam/thirty/internal/demo"
 	"github.com/rudnam/thirty/internal/httpx"
 	"github.com/rudnam/thirty/internal/mailer"
@@ -74,6 +75,7 @@ func New(cfg config.Config, conn *sql.DB, static fs.FS, version string) http.Han
 	}, account.NewStore(conn))
 	accounts.Register(mux)
 	notes.NewHandler(notesStore).Register(mux, accounts.RequireUser)
+	days.NewHandler(days.NewStore(conn)).Register(mux, accounts.RequireUser)
 
 	// Unknown API paths get a JSON 404 rather than the web page.
 	mux.Handle("/api/", httpx.HandlerFunc(func(http.ResponseWriter, *http.Request) error {
