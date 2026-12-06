@@ -26,11 +26,11 @@ import javax.inject.Singleton
 class OutboxWorker @AssistedInject constructor(
     @Assisted context: Context,
     @Assisted params: WorkerParameters,
-    private val notes: NotesRepository,
+    private val days: DaysRepository,
 ) : CoroutineWorker(context, params) {
-    override suspend fun doWork(): Result = when (notes.sendPending()) {
+    override suspend fun doWork(): Result = when (days.sendPending()) {
         Outcome.Offline -> Result.retry()
-        // Sent; refused ones wait for the user; signed out, the outbox goes with the session.
+        // Sent; a refused day waits for its next change; signed out, the outbox goes with the session.
         else -> Result.success()
     }
 }

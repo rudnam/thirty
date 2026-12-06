@@ -3,7 +3,8 @@ package com.rudnam.thirty.core.testing
 import com.rudnam.thirty.core.data.AuthRepository
 import com.rudnam.thirty.core.data.GoogleResult
 import com.rudnam.thirty.core.data.GoogleReturn
-import com.rudnam.thirty.core.data.NotesRepository
+import com.rudnam.thirty.core.data.DayEffects
+import com.rudnam.thirty.core.data.DaysRepository
 import com.rudnam.thirty.core.data.Outcome
 import com.rudnam.thirty.core.data.UpdateRepository
 import com.rudnam.thirty.core.data.UserRepository
@@ -11,11 +12,13 @@ import com.rudnam.thirty.core.datastore.SessionStore
 import com.rudnam.thirty.core.model.AppUpdate
 import com.rudnam.thirty.core.model.AuthOptions
 import com.rudnam.thirty.core.model.Me
-import com.rudnam.thirty.core.model.Note
-import com.rudnam.thirty.core.model.Pending
+import com.rudnam.thirty.core.model.Day
+import com.rudnam.thirty.core.model.DayAction
+import com.rudnam.thirty.core.model.reduce
+import com.rudnam.thirty.core.model.settle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import java.time.Instant
+import java.time.Clock
 
 /**
  * In-memory stand-ins for the repositories, for ViewModel and screen tests.
@@ -66,20 +69,35 @@ class FakeUpdateRepository(var update: AppUpdate? = null) : UpdateRepository {
     }
 }
 
-class FakeNotesRepository(notes: List<Note> = Samples.notes) : NotesRepository {
-    val list = MutableStateFlow(notes)
+/** The days in memory, through the real reducer, at [clock]'s time. */
+class FakeDaysRepository(private val clock: Clock, days: List<Day> = emptyList()) : DaysRepository {
+    val list = MutableStateFlow(days.sortedByDescending { it.date })
     var next: Outcome<Unit> = Outcome.Done(Unit)
     var refreshes = 0
+    val actions = mutableListOf<DayAction>()
 
-    override val notes: Flow<List<Note>> = list
+    override val days: Flow<List<Day>> = list
+    override suspend fun act(action: DayAction): List<Day> {
+        actions += action
+        return reduce(list.value.associateBy { it.date }, action, clock.instant()).also(::put)
+    }
+    override suspend fun settle(): List<Day> = settle(list.value, clock.instant()).also(::put)
     override suspend fun refresh() = next.also { refreshes++ }
-    override suspend fun add(body: String) {
-        list.value = listOf(Note(-(list.value.size + 1L), body.trim(), Instant.parse("2026-11-20T10:00:00Z"), Pending.Waiting)) + list.value
-    }
-    override suspend fun delete(id: Long) {
-        list.value = list.value.filter { it.id != id }
-    }
     override suspend fun sendPending() = next
+
+    private fun put(changed: List<Day>) {
+        if (changed.isEmpty()) return
+        val byDate = list.value.associateBy { it.date } + changed.associateBy { it.date }
+        list.value = byDate.values.sortedByDescending { it.date }
+    }
+}
+
+/** Effects that only remember what they were told. */
+class FakeDayEffects : DayEffects {
+    var days: List<Day> = emptyList()
+    override suspend fun update(days: List<Day>, timedUp: List<Day>) {
+        this.days = days
+    }
 }
 
 /** A session in memory. */

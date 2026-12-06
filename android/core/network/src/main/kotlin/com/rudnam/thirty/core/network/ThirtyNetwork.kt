@@ -8,17 +8,17 @@ import com.rudnam.thirty.core.network.model.NetworkDemo
 import com.rudnam.thirty.core.network.model.NetworkDownloads
 import com.rudnam.thirty.core.network.model.NetworkError
 import com.rudnam.thirty.core.network.model.NetworkMe
-import com.rudnam.thirty.core.network.model.NetworkNote
-import com.rudnam.thirty.core.network.model.NetworkNoteInput
+import com.rudnam.thirty.core.network.model.NetworkDay
+import com.rudnam.thirty.core.network.model.NetworkDays
 import kotlinx.serialization.json.Json
 import retrofit2.HttpException
 import retrofit2.Response
 import retrofit2.Retrofit
 import retrofit2.http.Body
-import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.HTTP
 import retrofit2.http.POST
+import retrofit2.http.PUT
 import retrofit2.http.Path
 import retrofit2.http.Query
 import javax.inject.Inject
@@ -47,9 +47,8 @@ internal interface ThirtyApi {
     @POST("api/verify-email") suspend fun resendConfirmation(): Response<Unit>
     @GET("api/downloads") suspend fun downloads(@Query("since") since: Int?): NetworkDownloads
 
-    @GET("api/notes") suspend fun notes(): List<NetworkNote>
-    @POST("api/notes") suspend fun createNote(@Body body: NetworkNoteInput): NetworkNote
-    @DELETE("api/notes/{id}") suspend fun deleteNote(@Path("id") id: Long): Response<Unit>
+    @GET("api/days") suspend fun days(@Query("since") since: Long?): NetworkDays
+    @PUT("api/days/{date}") suspend fun putDay(@Path("date") date: String, @Body body: NetworkDay): NetworkDay
 }
 
 /**
@@ -73,9 +72,11 @@ class ThirtyNetwork @Inject constructor(retrofit: Retrofit, private val json: Js
     suspend fun resendConfirmation() = call { api.resendConfirmation().orThrow() }
     suspend fun downloads(since: Int? = null) = call { api.downloads(since) }
 
-    suspend fun notes() = call { api.notes() }
-    suspend fun createNote(body: String) = call { api.createNote(NetworkNoteInput(body)) }
-    suspend fun deleteNote(id: Long) = call { api.deleteNote(id).orThrow() }
+    /** The days changed after [since] (all of them without it), and the cursor to send next time. */
+    suspend fun days(since: Long? = null) = call { api.days(since) }
+
+    /** Stores a whole day; the answer is the day as the server keeps it (a newer copy wins). Safe to repeat. */
+    suspend fun putDay(day: NetworkDay) = call { api.putDay(day.date, day) }
 
     private fun Response<Unit>.orThrow() {
         if (!isSuccessful) throw HttpException(this)

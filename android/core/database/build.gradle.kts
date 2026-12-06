@@ -1,4 +1,4 @@
-// The phone's copy of the server's notes, and the changes made on the phone not sent yet (Room).
+// The phone's days (the source of truth for timing), and the ones changed here not sent yet (Room).
 plugins {
     alias(libs.plugins.thirty.android.library)
     alias(libs.plugins.thirty.android.room)
