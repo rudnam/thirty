@@ -179,6 +179,7 @@ button, a, .chip { -webkit-tap-highlight-color: transparent; }
 .bar-date { flex: 1; min-width: 0; padding-left: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar .icon-button + .bar-date { padding-left: 4px; }
 .bar-title { font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -0.015em; padding-left: 4px; }
+.bar > .bar-title:first-child { padding-left: 16px; }
 .frame-body { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: calc(520px + 56px); padding: 0 28px 20px; }
 
 /* A moment of the day: the question a third of the way down, the action at the bottom. */
@@ -335,3 +336,29 @@ p.notice { padding-bottom: 14px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- the tabs: Today, Thread, Settings, always named ---------- */
+.tabs {
+  position: sticky; bottom: 0; z-index: 1; display: flex; width: 100%; max-width: calc(520px + 56px);
+  min-height: 64px; margin-top: auto; border-top: 1px solid var(--border); background: var(--bg);
+}
+.tab {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+  padding: 8px 0 6px; color: var(--faint); font-size: 12px; line-height: 16px; font-weight: 500; text-decoration: none;
+}
+.tab svg { width: 22px; height: 22px; }
+.tab-stroke { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tab-stroke.heavy { stroke-width: 2.6; }
+.tab-stroke.thin { stroke-width: 1.9; }
+.tab-fill { fill: currentColor; }
+.tab-ember { fill: var(--ember); }
+.tab[aria-current='page'] { color: var(--text); font-weight: 600; }
+@media (hover: hover) { .tab:not([aria-current='page']):hover { color: var(--muted); } }
+.frame:has(.tabs) .frame-body { padding-bottom: 12px; }
+.frame:has(.tabs) .thread, .frame:has(.tabs) .settings { flex: 1; }
+
+/* Done for today. */
+a.primary { text-decoration: none; }
+.finished .done-target { margin-top: 18px; font-size: 19px; line-height: 25px; font-weight: 500; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.finished .done-target + .today-line { margin-top: 10px; }
+.finished .next { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 15px; line-height: 22px; }

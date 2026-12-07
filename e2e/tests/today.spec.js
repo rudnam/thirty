@@ -71,10 +71,13 @@ test('choose, when, the half hour, one line, and the thread', async ({ page }) =
   await page.getByRole('textbox', { name: 'One line for today?' }).fill(line);
   await keep.click();
 
-  // Finished.
-  await expect(page.getByRole('heading', { name: 'Call Lola' })).toBeVisible();
+  // Finished: plainly done, and what comes next.
+  await expect(page.getByRole('heading', { name: 'Done for today.' })).toBeVisible();
+  await expect(page.getByText('Call Lola')).toBeVisible();
   await expect(page.getByText(line)).toBeVisible();
-  await expect(page.getByText('1 of 1 day on purpose')).toBeVisible();
+  await expect(page.getByText('Tomorrow morning, choose one thing again.')).toBeVisible();
+  await expect(page.getByText('1 of 1 day on purpose this month.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Today', exact: true })).toHaveAttribute('aria-current', 'page');
 
   // The server keeps the day as it was lived.
   await expect
@@ -85,13 +88,14 @@ test('choose, when, the half hour, one line, and the thread', async ({ page }) =
     })
     .toEqual(['done', 'after_work', 34 * 60 + 12, line]);
 
-  // The thread.
-  await page.getByRole('link', { name: 'The thread' }).last().click();
+  // The thread, from the finished screen's own way on.
+  await page.getByRole('link', { name: 'See the thread' }).click();
+  await expect(page.getByRole('link', { name: 'Thread', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { name: 'December' })).toBeVisible();
   await expect(page.getByText('1 of 1 day on purpose')).toBeVisible();
   await expect(page.getByText(line)).toBeVisible();
   await expect(page.getByText('Call Lola · 34 min')).toBeVisible();
-  await page.getByRole('link', { name: 'Back' }).click();
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
   await expect(page.getByText(line)).toBeVisible();
 });
 
@@ -106,7 +110,8 @@ test('skipping the line still counts, and a line can be added later', async ({ p
   await page.getByRole('button', { name: 'Finish early' }).click();
   await expect(page.getByText('12 minutes, on purpose')).toBeVisible();
   await page.getByRole('button', { name: 'Skip' }).click();
-  await expect(page.getByRole('heading', { name: 'Stretch' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Done for today.' })).toBeVisible();
+  await expect(page.getByText('Stretch')).toBeVisible();
   await expect(page.getByText('1 of 1 day on purpose')).toBeVisible();
   await page.getByRole('button', { name: 'Add a line' }).click();
   await page.getByRole('textbox', { name: 'One line for today?' }).fill('Slow, and it helped.');
@@ -178,7 +183,7 @@ test('the thread reads the days back by month, gaps as dots', async ({ page }) =
 
 test('a new account has an empty thread', async ({ page }) => {
   await signUp(page);
-  await page.getByRole('link', { name: 'The thread' }).click();
+  await page.getByRole('link', { name: 'Thread', exact: true }).click();
   await expect(page.getByText('The thread starts today.')).toBeVisible();
 });
 
@@ -210,7 +215,7 @@ test.describe('validation', () => {
 
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByLabel('Language').selectOption('ja');
-    await page.getByRole('link', { name: '戻る' }).click();
+    await page.getByRole('link', { name: '今日', exact: true }).click();
     await page.getByRole('button', { name: '変更' }).click();
     await page.getByRole('button', { name: '次へ: いつ' }).click();
     await page.getByRole('button', { name: /^仕事の前/ }).click();
@@ -237,7 +242,7 @@ test('the named moments follow Settings', async ({ page }) => {
   await signUp(page);
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('After work').fill('17:30');
-  await page.getByRole('link', { name: 'Back' }).click();
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
   await what(page).fill('Walk, no phone');
   await page.getByRole('button', { name: 'Next: when' }).click();
   await expect(page.getByRole('button', { name: 'After work 5:30 pm' })).toBeVisible();

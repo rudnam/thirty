@@ -3,9 +3,8 @@
 // day, what it was and its line. A day not done is a dot. The Android app's
 // Thread screen (android/feature/thread).
 import { useEffect } from 'react';
-import { IconLink, icons } from '../../components/ui';
+import { TabBar } from '../../components/ui';
 import { t, tn } from '../../i18n';
-import { href } from '../../router';
 import { dateOf, thread, type Mark, type ThreadMonth } from '../today/model';
 import { sync, useDays } from '../today/store';
 import { minutesText, monthName } from '../today/text';
@@ -20,7 +19,7 @@ export function ThreadPage() {
   return (
     <div className="frame thread-frame">
       <header className="bar">
-        <IconLink path={icons.back} label={t('Back')} href={href('home')} />
+        <h1 className="bar-title">{t('Thread')}</h1>
       </header>
       <main className="thread">
         {!loaded ? (
@@ -32,13 +31,13 @@ export function ThreadPage() {
           </div>
         ) : (
           <>
-            <h1 className="sr-only">{t('The thread')}</h1>
             {months.map((m) => (
               <Month key={m.month} month={m} thisYear={thisYear} />
             ))}
           </>
         )}
       </main>
+      <TabBar current="thread" />
     </div>
   );
 }

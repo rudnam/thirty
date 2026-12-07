@@ -106,6 +106,13 @@ export const ja = {
   '{n} of {total} days on purpose': '{total}日のうち{n}日、意識して過ごしました',
   'Moved to tomorrow. That’s allowed.': '明日にまわしました。それで大丈夫。',
   'See you tomorrow.': 'また明日。',
+  'Done for today.': '今日はここまで。',
+  'Tomorrow morning, choose one thing again.': '明日の朝、またひとつ選びましょう。',
+  '{n} of {total} day on purpose this month.': '今月は{total}日のうち{n}日、意識して過ごしました。',
+  '{n} of {total} days on purpose this month.': '今月は{total}日のうち{n}日、意識して過ごしました。',
+  'See the thread': 'これまでを見る',
+  Thread: 'これまで',
+  Main: 'メイン',
   'Couldn’t reach the server. Check the connection and try again.': 'サーバーに接続できませんでした。接続を確認して、もう一度お試しください。',
 
   // Moments, times and durations (android/core/ui)

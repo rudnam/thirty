@@ -27,7 +27,7 @@ class ThreadScreenshotTest {
         val ja = Locale.getDefault().language == "ja"
         val days = (if (ja) Samples.pastJa else Samples.past) + (if (ja) Samples.chosenJa else Samples.chosen)
         val state = ThreadUiState(Samples.today, loading = false, months = thread(days, Samples.today))
-        compose.setContent { ThirtyTheme(darkTheme = dark) { Page { ThreadScreen(state, onBack = {}) } } }
+        compose.setContent { ThirtyTheme(darkTheme = dark) { Page { ThreadScreen(state, onTab = {}) } } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/thread-$name.png")
     }
 
@@ -48,7 +48,7 @@ class ThreadScreenshotTest {
 
     @Test
     fun empty() {
-        compose.setContent { ThirtyTheme { Page { ThreadScreen(ThreadUiState(Samples.today, loading = false), onBack = {}) } } }
+        compose.setContent { ThirtyTheme { Page { ThreadScreen(ThreadUiState(Samples.today, loading = false), onTab = {}) } } }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/thread-empty.png")
     }
 }

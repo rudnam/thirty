@@ -2,6 +2,7 @@
 // (android/core/designsystem): line icons, the ink pill, quiet links, chips,
 // the hairline. Their looks are in styles.css.
 import type { ReactNode } from 'react';
+import { t } from '../i18n';
 
 /** Line icons: SVG paths on a 24-unit grid, drawn with one round stroke. */
 export const icons = {
@@ -99,4 +100,53 @@ export function Hairline({ fraction, paused }: { fraction: number; paused?: bool
 /** A small dot in ember: "this, now". */
 export function EmberDot() {
   return <span className="ember-dot" aria-hidden="true" />;
+}
+
+export type Tab = 'today' | 'thread' | 'settings';
+
+/**
+ * The three places, always at the bottom with their names, so it's plain
+ * where you are and how to get back. The Android app's bottom bar
+ * (android/app, ThirtyApp.kt).
+ */
+export function TabBar({ current }: { current: Tab }) {
+  const tabs: { tab: Tab; label: string; href: string; icon: ReactNode }[] = [
+    {
+      tab: 'today',
+      label: t('Today'),
+      href: '#/',
+      // The app's mark: a stroke, and a dot for now.
+      icon: (
+        <>
+          <path d="M10 20V4" className="tab-stroke heavy" />
+          <circle cx="16.5" cy="19" r="2.2" className={current === 'today' ? 'tab-ember' : 'tab-fill'} />
+        </>
+      ),
+    },
+    {
+      tab: 'thread',
+      label: t('Thread'),
+      href: '#/thread',
+      // Days as bars, the last a dot.
+      icon: (
+        <>
+          <path d="M5 20v-7M10 20V6M15 20v-9" className="tab-stroke" />
+          <circle cx="20" cy="20" r="1.4" className="tab-fill" />
+        </>
+      ),
+    },
+    { tab: 'settings', label: t('Settings'), href: '#/settings', icon: <path d={icons.settings} className="tab-stroke thin" /> },
+  ];
+  return (
+    <nav className="tabs" aria-label={t('Main')}>
+      {tabs.map(({ tab, label, href, icon }) => (
+        <a key={tab} className="tab" href={href} aria-current={tab === current ? 'page' : undefined}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {icon}
+          </svg>
+          <span>{label}</span>
+        </a>
+      ))}
+    </nav>
+  );
 }
