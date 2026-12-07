@@ -386,7 +386,11 @@ function Chosen({
   const firstDay = !recent.some((r) => r.day?.status === 'done');
   return (
     <Frame bar={<DateBar today={today} />} tabs>
+<<<<<<< HEAD
       <div className={firstDay ? 'moment first-day' : 'moment'}>
+=======
+      <div className="moment">
+>>>>>>> origin/main
         {banners}
         {firstDay ? (
           <div className="moment-top" />

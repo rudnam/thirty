@@ -111,6 +111,7 @@ export const ja = {
   '{n} of {total} day on purpose this month.': '今月は{total}日のうち{n}日、意識して過ごしました。',
   '{n} of {total} days on purpose this month.': '今月は{total}日のうち{n}日、意識して過ごしました。',
   'See the thread': 'これまでを見る',
+<<<<<<< HEAD
   'Planned for {when}.': '{when}に予定しています。',
   'Start now anyway': 'いますぐはじめる',
   'Begin when you’re ready: thirty minutes, then one line if you like.': '準備ができたら、はじめましょう。30分、そのあと書きたければひとこと。',
@@ -121,6 +122,8 @@ export const ja = {
   'Paused · {time} left': '一時停止中 · 残り{time}',
   'Back to the session': 'セッションに戻る',
   '{n} of 30 minutes': '30分のうち{n}分',
+=======
+>>>>>>> origin/main
   Thread: 'これまで',
   Main: 'メイン',
   'Couldn’t reach the server. Check the connection and try again.': 'サーバーに接続できませんでした。接続を確認して、もう一度お試しください。',
