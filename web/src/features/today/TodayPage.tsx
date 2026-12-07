@@ -58,7 +58,7 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
     const status = day?.status;
     if (prevStatus.current === 'running' && status === 'timeup' && day) {
       playTimeUpChime();
-      notifyTimeUp(day.target, t('Thirty minutes. Finish here, or keep going.'));
+      notifyTimeUp(day.target, t('Thirty minutes done.'));
     }
     prevStatus.current = status;
   }, [day]);
@@ -188,7 +188,7 @@ function DateBar({ today }: { today: string }) {
   return (
     <header className="bar">
       <span className="eyebrow bar-date">{longDate(today)}</span>
-      <IconLink path={icons.thread} label={t('The thread')} href={href('thread')} />
+      <IconLink path={icons.thread} label={t('History')} href={href('thread')} />
       <IconLink path={icons.settings} label={t('Settings')} href={href('settings')} />
     </header>
   );
@@ -227,7 +227,7 @@ function RecentThread({ recent }: { recent: { date: string; day?: Day }[] }) {
   const first = recent.findIndex((r) => r.day?.status === 'done');
   if (first < 0) return null;
   return (
-    <ol className="recent" aria-label={t('The thread')}>
+    <ol className="recent" aria-label={t('History')}>
       {recent.slice(first).map(({ date, day }) =>
         day?.status === 'done' ? <LivedRow key={date} day={day} /> : <GapRow key={date} from={date} to={date} />,
       )}
@@ -235,9 +235,9 @@ function RecentThread({ recent }: { recent: { date: string; day?: Day }[] }) {
   );
 }
 
-function minutesOnPurpose(day: Day): string {
+function minutesDone(day: Day): string {
   const n = Math.max(1, Math.floor(day.elapsed_ms / 60_000));
-  return tn(n, '{n} minute, on purpose', '{n} minutes, on purpose');
+  return tn(n, '{n} min done', '{n} min done');
 }
 
 // ---------- choosing ----------
@@ -271,12 +271,12 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
         <div className="moment-top" />
         <p className="eyebrow">{greeting}</p>
         <h1 className="display" id="what-question">
-          {t('What will you do on purpose today?')}
+          {t('What’s your one thing today?')}
         </h1>
         <input
           className="line-field what-field"
           aria-labelledby="what-question"
-          placeholder={t('One thing. Small is fine.')}
+          placeholder={t('Write one thing')}
           value={draft}
           maxLength={MAX_TARGET_LENGTH}
           autoComplete="off"
@@ -301,7 +301,7 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
                 </Chip>
               ))}
             </div>
-            <p className="hint faint">{t('One tap is enough on a hard day.')}</p>
+            <p className="hint faint">{t('Pick from recent.')}</p>
           </section>
         )}
         <ProblemText problem={problem} />
@@ -360,7 +360,7 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
             <Quiet onClick={() => setPicking(false)}>{t('Cancel')}</Quiet>
           </form>
         )}
-        <p className="hint">{draftAt ? t('I’ll stay quiet until then.') : t('Or leave it open. Any time today counts.')}</p>
+        <p className="hint">{draftAt ? t('We’ll remind you then.') : t('Or leave it open for any time today.')}</p>
         <div className="moment-bottom" />
         <Primary onClick={props.choose}>{label ? t('Set for {when}', { when: label }) : t('Any time today')}</Primary>
       </div>
@@ -386,7 +386,7 @@ function Chosen({
         <div className="recent-area">
           <RecentThread recent={recent} />
         </div>
-        <p className="eyebrow">{day.rolled_from ? t('Today, carried over from yesterday') : t('Today, on purpose')}</p>
+        <p className="eyebrow">{day.rolled_from ? t('Carried over from yesterday') : t('Today')}</p>
         <h1 className="display">{day.target}</h1>
         {label && (
           <p className="when-line">
@@ -526,7 +526,7 @@ function Session({ day, today, now }: { day: Day; today: string; now: number }) 
             {up && <EmberDot live />}
             {up ? t('Thirty minutes') : paused ? t('paused') : past ? t('past thirty') : t('left')}
           </span>
-          <span className="meta">{up ? t('keep going if you like') : t('30 min')}</span>
+          <span className="meta">{up ? t('keep going or finish') : t('30 min')}</span>
         </div>
         <div className="moment-bottom session-bottom" />
         <Primary onClick={main.run}>{main.label}</Primary>
@@ -571,15 +571,15 @@ function Line({
         <div className="moment-top" />
         <p className="eyebrow with-dot">
           <EmberDot />
-          {minutesOnPurpose(day)}
+          {minutesDone(day)}
         </p>
         <h1 className="display" id="line-question">
-          {t('One line for today?')}
+          {t('Add a note?')}
         </h1>
         <textarea
           className="line-field words-field"
           aria-labelledby="line-question"
-          placeholder={t('What you did, or what you noticed.')}
+          placeholder={t('A quick note about how it went.')}
           rows={2}
           maxLength={MAX_LINE_LENGTH}
           value={draft}
@@ -598,10 +598,10 @@ function Line({
             {draft.length} / {MAX_LINE_LENGTH}
           </p>
         )}
-        <p className="hint">{t('Optional. Skipping still counts.')}</p>
+        <p className="hint">{t('Optional.')}</p>
         <div className="moment-bottom" />
         <Primary type="submit" disabled={!draft.trim()}>
-          {t('Keep it')}
+          {t('Save')}
         </Primary>
         <div className="quiet-row">
           <Quiet onClick={skip}>{editing ? t('Cancel') : t('Skip')}</Quiet>
@@ -624,20 +624,20 @@ function Finished({
         </div>
         <p className="eyebrow with-dot">
           <EmberDot />
-          {minutesOnPurpose(day)}
+          {minutesDone(day)}
         </p>
         <h1 className="display">{day.target}</h1>
         {day.line && <p className="words today-line">{day.line}</p>}
         <div className="edit-line">
-          <Quiet onClick={onEditLine}>{day.line ? t('Change the line') : t('Add a line')}</Quiet>
+          <Quiet onClick={onEditLine}>{day.line ? t('Edit note') : t('Add a note')}</Quiet>
         </div>
         <div className="month-foot">
           <span className="muted">
             {counted > 0 &&
-              tn(counted, '{n} of {total} day on purpose', '{n} of {total} days on purpose', { n: onPurpose, total: counted })}
+              tn(counted, '{n} of {total} day', '{n} of {total} days', { n: onPurpose, total: counted })}
           </span>
           <a className="link-ink" href={href('thread')}>
-            {t('The thread')}
+            {t('History')}
           </a>
         </div>
       </div>
@@ -650,11 +650,11 @@ function Moved({ day, today }: { day: Day; today: string }) {
     <Frame bar={<DateBar today={today} />}>
       <div key="moved" className="moment moved">
         <div className="moment-top" />
-        <p className="eyebrow">{t('Today, on purpose')}</p>
+        <p className="eyebrow">{t('Today')}</p>
         <h1 className="display faint">{day.target}</h1>
-        <p className="lead muted">{t('Moved to tomorrow. That’s allowed.')}</p>
+        <p className="lead muted">{t('Moved to tomorrow.')}</p>
         <div className="moment-bottom" />
-        <p className="faint see-you">{t('See you tomorrow.')}</p>
+        <p className="faint see-you">{t('All set for tomorrow.')}</p>
       </div>
     </Frame>
   );

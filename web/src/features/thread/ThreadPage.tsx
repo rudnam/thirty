@@ -86,8 +86,8 @@ export function ThreadPage() {
             <input
               type="search"
               className="thread-search"
-              aria-label={t('Search the thread')}
-              placeholder={t('Search the thread')}
+              aria-label={t('Search history')}
+              placeholder={t('Search history')}
               value={query}
               autoFocus
               onChange={(e) => setQuery(e.target.value)}
@@ -98,8 +98,8 @@ export function ThreadPage() {
           <div className="skeleton" aria-busy="true" />
         ) : months.length === 0 ? (
           <div className="empty">
-            <h1 className="title">{t('The thread starts today.')}</h1>
-            <p className="muted">{t('Each day you do one thing on purpose leaves a line here, to read back later.')}</p>
+            <h1 className="title">{t('No history yet.')}</h1>
+            <p className="muted">{t('Your finished days will show up here.')}</p>
           </div>
         ) : visibleMonths.length === 0 ? (
           <div className="empty">
@@ -107,7 +107,7 @@ export function ThreadPage() {
           </div>
         ) : (
           <>
-            <h1 className="sr-only">{t('The thread')}</h1>
+            <h1 className="sr-only">{t('History')}</h1>
             {visibleMonths.map((m) => (
               <Month
                 key={m.month}
@@ -150,7 +150,7 @@ function Month({
         {monthName(month.month, thisYear)}
       </h2>
       <p className="month-count">
-        {tn(month.counted, '{n} of {total} day on purpose', '{n} of {total} days on purpose', {
+        {tn(month.counted, '{n} of {total} day', '{n} of {total} days', {
           n: month.onPurpose,
           total: month.counted,
         })}

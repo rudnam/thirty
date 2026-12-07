@@ -47,8 +47,8 @@ export function LivedRow({
             <form className="inline-edit" onSubmit={save}>
               <textarea
                 className="line-field words-field"
-                aria-label={t('One line for today?')}
-                placeholder={t('What you did, or what you noticed.')}
+                aria-label={t('Add a note?')}
+                placeholder={t('A quick note about how it went.')}
                 rows={2}
                 maxLength={MAX_LINE_LENGTH}
                 value={draft}
@@ -66,7 +66,7 @@ export function LivedRow({
               />
               <div className="inline-edit-actions">
                 <button type="submit" className="quiet ink">
-                  {t('Keep it')}
+                  {t('Save')}
                 </button>
                 <button type="button" className="quiet" onClick={() => setEditing(false)}>
                   {t('Cancel')}
@@ -82,7 +82,7 @@ export function LivedRow({
                 {detail && <span className="row-detail"> · {detail}</span>}
               </span>
               {onSaveLine && (
-                <button type="button" className="row-edit-btn" onClick={startEdit} aria-label={t('Edit line')}>
+                <button type="button" className="row-edit-btn" onClick={startEdit} aria-label={t('Edit note')}>
                   {t('Edit')}
                 </button>
               )}
@@ -94,8 +94,8 @@ export function LivedRow({
             <div className="row-head">
               <span className="row-target alone">{day.target}</span>
               {onSaveLine && (
-                <button type="button" className="row-edit-btn" onClick={startEdit} aria-label={t('Add a line')}>
-                  {t('Add a line')}
+                <button type="button" className="row-edit-btn" onClick={startEdit} aria-label={t('Add a note')}>
+                  {t('Add a note')}
                 </button>
               )}
             </div>
