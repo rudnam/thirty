@@ -20,8 +20,17 @@ test('client-side routes load the app', async ({ page }) => {
 });
 
 test('the introduction at / leads to the app at /app/', async ({ page }) => {
+  const playUrl = 'https://play.google.com/apps/internaltest/4701150261349070528';
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  const playLink = page.getByRole('link', { name: 'Get it on Google Play' }).first();
+  await expect(playLink).toBeVisible();
+  await expect(playLink).toHaveAttribute('href', playUrl);
+  await page.locator('#language-toggle').click();
+  const jaPlayLink = page.getByRole('link', { name: 'Google Playで入手' }).first();
+  await expect(jaPlayLink).toBeVisible();
+  await expect(jaPlayLink).toHaveAttribute('href', playUrl);
+  await page.locator('#language-toggle').click();
   await page.getByRole('link', { name: 'Get started' }).first().click();
   await expect(page).toHaveURL(/\/app\/$/);
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
