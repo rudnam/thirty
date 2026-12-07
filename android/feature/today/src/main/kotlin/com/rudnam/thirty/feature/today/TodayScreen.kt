@@ -1,5 +1,6 @@
 package com.rudnam.thirty.feature.today
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -143,6 +144,7 @@ fun TodayScreen(
             TodayScreen.When -> WhenStep(state, actions)
             TodayScreen.Chosen -> Chosen(state, actions, now, zone, tabs, banners)
             TodayScreen.Session -> Session(state, actions, now)
+            TodayScreen.Running -> Running(state, actions, now, tabs)
             TodayScreen.Line -> Line(state, actions)
             TodayScreen.Finished -> Finished(state, actions, onThread, tabs)
             TodayScreen.Moved -> Moved(state, tabs)
@@ -398,8 +400,14 @@ private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zon
     val colors = ThirtyTheme.colors
     Frame(top = { DateBar(state) }, bottom = tabs) {
         banners()
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-            RecentThread(state, Modifier.padding(bottom = 40.dp))
+        // On a first day there's nothing to read back yet: the day sits a third of the way down, with a word on how it goes.
+        val firstDay = state.recent.none { it.second?.status == Status.Done }
+        if (firstDay) {
+            Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
+        } else {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
+                RecentThread(state, Modifier.padding(bottom = 40.dp))
+            }
         }
         Eyebrow(
             if (day.rolledFrom != null) stringResource(R.string.today_carried) else stringResource(R.string.today),
@@ -409,24 +417,34 @@ private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zon
         Display(day.target)
         val time = day.at.time(state.moments)
         val label = whenText(day.at, state.moments)
-        if (time != null && label != null) {
+        // Set for later: say so plainly, and that starting now is fine too.
+        val later = time != null && label != null && day.date.atTime(time).atZone(zone).toInstant() > now
+        if (later) {
             Spacer(Modifier.height(10.dp))
-            val at = day.date.atTime(time).atZone(zone).toInstant()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                if (at > now) {
-                    Text("  ·  ", style = MaterialTheme.typography.bodyMedium, color = colors.faint)
-                    Text(inDuration(Duration.between(now, at)), style = MaterialTheme.typography.bodyMedium, color = colors.ember)
-                }
-            }
+            Text(stringResource(R.string.planned_for, label!!), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            val at = day.date.atTime(time!!).atZone(zone).toInstant()
+            Text(inDuration(Duration.between(now, at)), style = MaterialTheme.typography.bodyMedium, color = colors.faint)
+        } else if (label != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        }
+        if (firstDay) {
+            Spacer(Modifier.height(20.dp))
+            Hint(stringResource(R.string.how_it_goes))
         }
         Spacer(Modifier.height(36.dp))
-        PrimaryButton(stringResource(R.string.begin), actions::begin, Modifier.fillMaxWidth(), trailing = stringResource(R.string.thirty_min))
+        PrimaryButton(
+            stringResource(if (later) R.string.start_now_anyway else R.string.begin),
+            actions::begin,
+            Modifier.fillMaxWidth(),
+            trailing = stringResource(R.string.thirty_min),
+        )
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             LinkButton(stringResource(R.string.change), actions::change, quiet = true)
             LinkButton(stringResource(R.string.move_to_tomorrow), actions::moveToTomorrow, quiet = true)
         }
+        if (firstDay) Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
     }
 }
 
@@ -444,7 +462,16 @@ private fun Session(state: TodayUiState, actions: TodayActions, now: Instant) {
         val past = day.pastFloor && !up
         val elapsed = day.elapsed(now)
         val dim by animateFloatAsState(if (day.status == Status.Paused) 0.38f else 1f, tween(400), label = "dim")
-        Frame(top = { Spacer(Modifier.height(56.dp)) }) {
+        // Leaving doesn't stop anything: the time runs on, and Today says so.
+        BackHandler(onBack = actions::leaveSession)
+        Frame(top = {
+            Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = actions::leaveSession) {
+                    LineIcon(ThirtyIcons.back, stringResource(R.string.back), tint = colors.muted, size = 22.dp)
+                }
+                Text(stringResource(R.string.keeps_running), style = ThirtyType.meta, color = colors.faint)
+            }
+        }) {
             Spacer(Modifier.weight(1f))
             Eyebrow(
                 if (day.date != state.today) stringResource(R.string.from_yesterday, day.target) else day.target,
@@ -549,10 +576,44 @@ private fun DarkBars() {
 
 // ---------- after ----------
 
+/** "34 minutes, on purpose"; under thirty, plainly "12 of 30 minutes". */
 @Composable
 private fun minutesOnPurpose(day: Day): String {
     val minutes = (day.elapsedMs / 60_000).coerceAtLeast(1).toInt()
-    return pluralStringResource(R.plurals.minutes_on_purpose, minutes, minutes)
+    return if (day.elapsedMs < SESSION_MS) stringResource(R.string.minutes_of_thirty, minutes)
+    else pluralStringResource(R.plurals.minutes_on_purpose, minutes, minutes)
+}
+
+/** The half hour, left running: what it is, the time, and the way back to it. */
+@Composable
+private fun Running(state: TodayUiState, actions: TodayActions, now: Instant, tabs: @Composable () -> Unit) {
+    val day = state.day?.settled(now) ?: return
+    val colors = ThirtyTheme.colors
+    val up = day.status == Status.TimeUp
+    val past = day.pastFloor && !up
+    Frame(top = { DateBar(state) }, bottom = tabs) {
+        Fill {
+            Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(if (day.status == Status.Paused) colors.faint else colors.ember))
+                Spacer(Modifier.width(10.dp))
+                Eyebrow(
+                    when {
+                        up -> stringResource(R.string.time_up)
+                        day.status == Status.Paused -> stringResource(R.string.running_paused_left, DayText.clock(day.remaining(now)))
+                        past -> stringResource(R.string.running_past, DayText.clockUp(day.elapsed(now)))
+                        else -> stringResource(R.string.running_left, DayText.clock(day.remaining(now)))
+                    },
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Display(day.target)
+            Spacer(Modifier.height(16.dp))
+            Hint(stringResource(R.string.keeps_running_long))
+            Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
+        }
+        PrimaryButton(stringResource(R.string.back_to_session), actions::openSession, Modifier.fillMaxWidth())
+    }
 }
 
 @Composable

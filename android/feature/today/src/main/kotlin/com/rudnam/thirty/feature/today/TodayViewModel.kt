@@ -44,6 +44,9 @@ enum class TodayScreen {
     /** The half hour: running, paused, time up, or past it. */
     Session,
 
+    /** The half hour, still running, with the session screen left for the rest of the app. */
+    Running,
+
     /** "One line for today?" */
     Line,
 
@@ -75,6 +78,8 @@ data class TodayUiState(
     val lineDraft: String = "",
     /** Writing the line again from the finished screen. */
     val editingLine: Boolean = false,
+    /** The session screen was left while the time runs on. */
+    val away: Boolean = false,
     /** Today's line was skipped: it isn't asked again. */
     val lineSkipped: Boolean = false,
     /** This month so far: days on purpose, of how many. */
@@ -90,7 +95,7 @@ data class TodayUiState(
             return when {
                 d == null || changing -> if (askingWhen) TodayScreen.When else TodayScreen.What
                 d.status == Status.Set -> TodayScreen.Chosen
-                d.status.started -> TodayScreen.Session
+                d.status.started -> if (away) TodayScreen.Running else TodayScreen.Session
                 d.status == Status.Done -> if (editingLine || (d.line.isEmpty() && !lineSkipped)) TodayScreen.Line else TodayScreen.Finished
                 else -> TodayScreen.Moved
             }
@@ -139,6 +144,12 @@ interface TodayActions {
     fun skipLine()
     fun editLine()
 
+    /** Leaves the session screen; the time keeps running. */
+    fun leaveSession() {}
+
+    /** Back to the session screen. */
+    fun openSession() {}
+
     /** The clock moved on: a run may have reached thirty minutes, or the date changed. */
     fun tick()
     fun refresh()
@@ -161,6 +172,7 @@ class TodayViewModel @Inject constructor(
         val changing: Boolean = false,
         val lineDraft: String = "",
         val editingLine: Boolean = false,
+        val away: Boolean = false,
         val problem: Outcome<Unit>? = null,
     )
 
@@ -175,6 +187,7 @@ class TodayViewModel @Inject constructor(
             changing = l.changing,
             lineDraft = l.lineDraft,
             editingLine = l.editingLine,
+            away = l.away,
             problem = l.problem,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TodayUiState(LocalDate.now(clock)))
@@ -217,7 +230,14 @@ class TodayViewModel @Inject constructor(
         local.update { it.copy(changing = true, askingWhen = false, draft = d.target, draftAt = d.at) }
     }
 
-    override fun begin() = act(DayAction.Start(date))
+    override fun begin() {
+        local.update { it.copy(away = false) }
+        act(DayAction.Start(date))
+    }
+
+    override fun leaveSession() = local.update { it.copy(away = true) }
+
+    override fun openSession() = local.update { it.copy(away = false) }
 
     override fun pause() = act(DayAction.Pause(date))
 

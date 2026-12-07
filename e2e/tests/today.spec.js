@@ -29,8 +29,12 @@ test('choose, when, the half hour, one line, and the thread', async ({ page }) =
   // Chosen, waiting.
   await expect(page.getByRole('heading', { name: 'Call Lola' })).toBeVisible();
   await expect(page.getByText('Today, on purpose')).toBeVisible();
+  // Set for later: plainly planned, and starting now is fine too.
+  await expect(page.getByText('Planned for After work · 6:00 pm.')).toBeVisible();
   await expect(page.getByText('In 9 h 55 min')).toBeVisible();
-  await page.getByRole('button', { name: 'Begin 30 min' }).click();
+  // A first day says how it goes.
+  await expect(page.getByText('Begin when you’re ready: thirty minutes, then one line if you like.')).toBeVisible();
+  await page.getByRole('button', { name: 'Start now anyway 30 min' }).click();
 
   // The half hour, counting down from the time it began.
   const timer = page.getByRole('timer');
@@ -38,6 +42,13 @@ test('choose, when, the half hour, one line, and the thread', async ({ page }) =
   await page.clock.fastForward('05:50');
   await expect(timer).toHaveText('24:10');
   await expect(page.getByText('left', { exact: true })).toBeVisible();
+
+  // Leaving the session doesn't stop it, and the way back is plain.
+  await page.getByRole('button', { name: 'Back' }).click();
+  await expect(page.getByText('Running · 24:10 left')).toBeVisible();
+  await expect(page.getByText('Keeps running. Come back any time.')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the session' }).click();
+  await expect(timer).toHaveText('24:10');
 
   // Paused, the time stands still.
   await page.getByRole('button', { name: 'Pause' }).click();
@@ -108,7 +119,7 @@ test('skipping the line still counts, and a line can be added later', async ({ p
   await page.getByRole('button', { name: 'Begin 30 min' }).click();
   await page.clock.fastForward('12:00');
   await page.getByRole('button', { name: 'Finish early' }).click();
-  await expect(page.getByText('12 minutes, on purpose')).toBeVisible();
+  await expect(page.getByText('12 of 30 minutes')).toBeVisible();
   await page.getByRole('button', { name: 'Skip' }).click();
   await expect(page.getByRole('heading', { name: 'Done for today.' })).toBeVisible();
   await expect(page.getByText('Stretch')).toBeVisible();

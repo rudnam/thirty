@@ -56,4 +56,14 @@
         <item quantity="other">今月は%2$d日のうち%1$d日、意識して過ごしました。</item>
     </plurals>
     <string name="see_the_thread">これまでを見る</string>
+    <string name="planned_for">%1$sに予定しています。その時にお知らせします。</string>
+    <string name="start_now_anyway">いますぐはじめる</string>
+    <string name="how_it_goes">準備ができたら、はじめましょう。30分、そのあと書きたければひとこと。</string>
+    <string name="keeps_running">止まらずに続きます</string>
+    <string name="keeps_running_long">タイマーは止まらずに続きます。いつでも戻れます。</string>
+    <string name="running_left">進行中 · 残り%1$s</string>
+    <string name="running_past">進行中 · %1$s</string>
+    <string name="running_paused_left">一時停止中 · 残り%1$s</string>
+    <string name="back_to_session">セッションに戻る</string>
+    <string name="minutes_of_thirty">30分のうち%1$d分</string>
 </resources>

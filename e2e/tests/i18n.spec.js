@@ -17,7 +17,7 @@ test.describe('on a Japanese device', () => {
 
   test('English can be picked, and the introduction keeps it', async ({ page }) => {
     await page.goto('/app/');
-    await page.getByLabel('言語').selectOption('en');
+    await page.getByRole('button', { name: 'English' }).click();
     await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
     await page.goto('/');
     await expect(page.getByRole('link', { name: 'Get started' }).first()).toBeVisible();

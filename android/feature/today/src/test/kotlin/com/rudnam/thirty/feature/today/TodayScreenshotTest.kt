@@ -107,6 +107,9 @@ class TodayScreenshotTest {
     @Test @Config(qualifiers = "ja-w411dp-h891dp-xxhdpi") fun whenJa() = choosing()
 
     @Test fun chosenDay() = chosen()
+    @Test fun chosenFirstDay() = shot("3-chosen-first-day", todayState(listOf(chosen), today), at("08:06"))
+    @Test fun runningAway() = shot("4-running-away", state(started).copy(away = true), at("18:02").plusSeconds(5 * 60 + 50))
+    @Test fun finishedEarly() = shot("9-finished-early", todayState(past + done.copy(elapsedMs = 12 * 60_000L, line = ""), today, lineSkipped = today), at("18:20"))
     @Test fun chosenDark() = chosen(dark = true)
     @Test @Config(qualifiers = "ja-w411dp-h891dp-xxhdpi") fun chosenJa() = chosen()
 

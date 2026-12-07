@@ -50,10 +50,14 @@ for (const [name, viewport] of [
     await expect(page.getByText('In 9 h 55 min')).toBeVisible();
     await shot('04-chosen');
 
-    await page.getByRole('button', { name: 'Begin 30 min' }).click();
+    await page.getByRole('button', { name: 'Start now anyway 30 min' }).click();
     await page.clock.fastForward('05:50');
     await expect(page.getByRole('timer')).toHaveText('24:10');
     await shot('05-running');
+    await page.getByRole('button', { name: 'Back' }).click();
+    await expect(page.getByText('Keeps running. Come back any time.')).toBeVisible();
+    await shot('05b-running-away');
+    await page.getByRole('button', { name: 'Back to the session' }).click();
 
     await page.getByRole('button', { name: 'Pause' }).click();
     await page.clock.fastForward('03:00');
