@@ -14,6 +14,7 @@
 .landing-lead { font-size: 18px; color: var(--muted); max-width: 30em; }
 .landing-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .landing-actions .primary { width: auto; padding: 0 32px; text-decoration: none; }
+.landing-actions .button.secondary { min-height: 56px; padding: 0 24px; }
 
 .landing-hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 48px 0 96px; }
 .landing-pitch { display: flex; flex-direction: column; gap: 24px; }
@@ -50,6 +51,8 @@
 .landing-calm .landing-lead { margin-top: 20px; }
 .still-month { display: flex; flex-direction: column; background: var(--surface); border-radius: 28px; padding: 28px; }
 .still-month .bars { margin-bottom: 0; }
+.landing-android .landing-lead { margin-top: 20px; }
+.landing-android .landing-actions { margin-top: 28px; }
 .landing-close { padding: 96px 0 112px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
 .landing-close .landing-actions { margin-top: 8px; }
 
