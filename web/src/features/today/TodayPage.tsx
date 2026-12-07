@@ -304,7 +304,6 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
                 </Chip>
               ))}
             </div>
-            <p className="hint faint">{t('One tap is enough on a hard day.')}</p>
           </section>
         )}
         <ProblemText problem={problem} />

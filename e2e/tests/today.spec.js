@@ -136,7 +136,7 @@ test('one tap reuses a past choice, set for later, and changed', async ({ page }
   await seedDays(page);
   await page.reload();
 
-  await expect(page.getByText('One tap is enough on a hard day.')).toBeVisible();
+  await expect(page.getByText('One tap is enough on a hard day.')).toHaveCount(0);
   await page.getByRole('button', { name: 'Sketch', exact: true }).click();
   await expect(what(page)).toHaveValue('Sketch');
   await page.getByRole('button', { name: 'Later today' }).click();

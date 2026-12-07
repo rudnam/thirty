@@ -193,7 +193,6 @@ button, a, .chip { -webkit-tap-highlight-color: transparent; }
 .again { margin-top: 36px; }
 .again .chips { margin-top: 12px; }
 .again .chip { max-width: 280px; }
-.again .hint { margin-top: 10px; }
 .problem { margin-top: 24px; }
 .when-chips { row-gap: 10px; }
 .when-chips + .hint, .time-pick + .hint { margin-top: 24px; }

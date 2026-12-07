@@ -37,7 +37,7 @@ for (const [name, viewport] of [
     await signUp(page);
     await seedDays(page);
     await page.reload();
-    await expect(page.getByText('One tap is enough on a hard day.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Sketch', exact: true })).toBeVisible();
     await shot('02-choose');
 
     await page.getByRole('textbox', { name: 'What will you do on purpose today?' }).fill('Call Lola');
@@ -130,7 +130,7 @@ test('the day in Japanese, chosen and paused, at phone width', async ({ page }) 
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('Language').selectOption('ja');
   await page.getByRole('link', { name: '今日', exact: true }).click();
-  await expect(page.getByText('しんどい日は、ワンタップで。')).toBeVisible();
+  await expect(page.getByText('もう一度', { exact: true })).toBeVisible();
   await shot('20-choose-ja');
   await page.getByRole('textbox', { name: '今日、意識してやることは？' }).fill('ロラに電話する');
   await page.getByRole('button', { name: '今日のあとで' }).click();

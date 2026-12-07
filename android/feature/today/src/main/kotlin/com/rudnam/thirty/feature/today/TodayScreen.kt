@@ -330,8 +330,6 @@ private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone:
                         Chip(target, selected = false, onClick = { actions.again(target) }, modifier = Modifier.widthIn(max = 280.dp))
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Hint(stringResource(R.string.again_hint), color = ThirtyTheme.colors.faint)
             }
             state.problem?.problem()?.let {
                 Spacer(Modifier.height(24.dp))

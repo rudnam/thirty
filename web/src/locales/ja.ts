@@ -66,7 +66,6 @@ export const ja = {
   'What will you do on purpose today?': '今日、意識してやることは？',
   'One thing. Small is fine.': 'ひとつだけ。小さくていい。',
   Again: 'もう一度',
-  'One tap is enough on a hard day.': 'しんどい日は、ワンタップで。',
   'Start now': 'いますぐはじめる',
   'Later today': '今日のあとで',
   'When?': 'いつ？',
