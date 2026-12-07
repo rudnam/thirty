@@ -1,38 +1,62 @@
-/* The introduction page (landing.html). Colours and type come from
-   styles.css, so it looks like the app. */
-.landing main, .landing-bar { max-width: 1040px; margin: 0 auto; padding-left: calc(var(--space) * 1.25); padding-right: calc(var(--space) * 1.25); }
+/* The introduction page (landing.html). Colours, type and the stills'
+   parts come from styles.css, so it looks like the app. */
+.landing main, .landing-bar { max-width: 1080px; margin: 0 auto; padding-left: 28px; padding-right: 28px; }
 .landing main { overflow-x: clip; }
 .landing-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 18px; padding-bottom: 18px; }
-.landing-bar-end { display: flex; align-items: center; gap: 8px; }
-.landing-brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; font-weight: 600; font-size: 1.15rem; }
-.landing-brand .logo { width: 32px; height: 32px; border-radius: 8px; }
-.landing h2 { font-size: clamp(1.5rem, 3.4vw, 2.1rem); line-height: 1.15; margin: 0; }
-.landing h3 { font-size: 1.1rem; margin: 0; }
-.landing p { margin: 0; line-height: 1.6; }
-
+.landing-bar-end { display: flex; align-items: center; gap: 4px; }
+.landing-brand { display: flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 500; font-size: 19px; letter-spacing: -0.02em; }
+.landing-brand .logo { width: 30px; height: 30px; border-radius: 8px; }
+.landing h1 { font-size: clamp(44px, 7vw, 76px); line-height: 1.02; font-weight: 500; letter-spacing: -0.045em; }
+[lang='ja'] .landing h1 { letter-spacing: -0.02em; line-height: 1.15; }
+.landing h2 { font-size: clamp(30px, 4.2vw, 44px); line-height: 1.08; font-weight: 500; letter-spacing: -0.035em; }
+.landing h3 { font-size: 20px; line-height: 26px; font-weight: 500; letter-spacing: -0.015em; }
+.landing p { line-height: 1.55; }
+.landing-lead { font-size: 18px; color: var(--muted); max-width: 30em; }
 .landing-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-.eyebrow { font-size: 0.8rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+.landing-actions .primary { width: auto; padding: 0 32px; text-decoration: none; }
 
-.landing-hero { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: center; padding: 40px 0 72px; }
-.landing-pitch { display: flex; flex-direction: column; gap: 18px; }
-.landing-pitch h1 { font-size: clamp(2.1rem, 5vw, 3.25rem); line-height: 1.08; letter-spacing: -0.02em; }
-.landing-lead { font-size: 1.1rem; color: var(--muted); max-width: 30em; }
-.landing-still { transform: rotate(-1deg); box-shadow: 0 18px 40px rgb(0 0 0 / 0.08); }
-.still-row { padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--bg); }
+.landing-hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 48px 0 96px; }
+.landing-pitch { display: flex; flex-direction: column; gap: 24px; }
 
-.landing-section { padding: 64px 0; border-top: 1px solid var(--border); }
-.landing-head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 32px; max-width: 36em; }
-.landing-features { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-.landing-features .card { display: flex; flex-direction: column; gap: 8px; }
-.landing-close { padding: 72px 0 88px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+/* The stills: the day, chosen, on paper; the half hour, dark, beside it. */
+.still { position: relative; padding-bottom: 72px; }
+.still-paper {
+  display: flex; flex-direction: column; background: var(--bg); border-radius: 32px; padding: 28px 28px 28px;
+  box-shadow: 0 1px 0 var(--border), 0 30px 60px -30px rgb(0 0 0 / 0.25); max-width: 380px; border: 1px solid var(--border);
+}
+.still-paper .display { margin-top: 10px; }
+.still-paper .when-line { margin-top: 8px; }
+.still-paper .primary { margin-top: 24px; min-height: 52px; }
+.still-recent { margin: 22px 0 32px; }
+.still-dark {
+  position: absolute; right: 0; bottom: 0; width: 260px; padding: 24px; border-radius: 28px;
+  background: var(--bg); color: var(--text); box-shadow: 0 30px 60px -20px rgb(0 0 0 / 0.45);
+}
+.still-dark .timer { font-size: 72px; margin-top: 10px; }
+.still-dark .hairline { margin-top: 16px; }
+.still-fill { width: 80%; }
+
+.landing-section { padding: 80px 0; border-top: 1px solid var(--border); }
+.landing-steps { list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px; }
+.landing-steps li { display: flex; flex-direction: column; gap: 10px; }
+.step-number { font-size: 13px; font-weight: 500; color: var(--ember); font-variant-numeric: tabular-nums; }
+.landing-calm { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
+.landing-calm .landing-lead { margin-top: 20px; }
+.still-month { display: flex; flex-direction: column; background: var(--surface); border-radius: 28px; padding: 28px; }
+.still-month .bars { margin-bottom: 0; }
+.landing-close { padding: 96px 0 112px; border-top: 1px solid var(--border); display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+.landing-close .landing-actions { margin-top: 8px; }
 
 /* Sections fade up as they scroll into view (landing.ts adds .motion). */
 .motion .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .motion .reveal.in { opacity: 1; transform: none; }
 
-@media (max-width: 760px) {
-  .landing-hero { grid-template-columns: 1fr; gap: 32px; padding: 20px 0 48px; }
-  .landing-still { transform: none; }
-  .landing-features { grid-template-columns: 1fr; }
-  .landing-section { padding: 48px 0; }
+@media (max-width: 820px) {
+  .landing main, .landing-bar { padding-left: 20px; padding-right: 20px; }
+  .landing-hero { grid-template-columns: 1fr; gap: 40px; padding: 24px 0 64px; }
+  .landing-steps, .landing-calm { grid-template-columns: 1fr; gap: 32px; }
+  .landing-section { padding: 56px 0; }
+  .still-paper { max-width: none; padding: 24px 22px; }
+  .still-dark { width: 220px; right: -8px; }
+  .still-dark .timer { font-size: 60px; }
 }

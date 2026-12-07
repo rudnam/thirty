@@ -76,18 +76,18 @@ export function AuthForm({
           <p className="muted">{t("Enter your account's email, and we'll send you a link to choose a new password.")}</p>
         )}
         <label className="field">
-          {t('Email')}
-          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+          <span className="sr-only">{t('Email')}</span>
+          <input placeholder={t('Email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
         </label>
         {error && (
           <p role="alert" className="error">
             {error}
           </p>
         )}
-        <button type="submit" disabled={busy}>
+        <button type="submit" className="primary" disabled={busy}>
           {status ? t('Send again') : t('Send link')}
         </button>
-        <button type="button" className="link" onClick={() => switchTo('sign-in')}>
+        <button type="button" className="quiet ink" onClick={() => switchTo('sign-in')}>
           {t('Back to sign in')}
         </button>
       </form>
@@ -114,12 +114,12 @@ export function AuthForm({
         </>
       )}
       <label className="field">
-        {t('Email')}
-        <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+        <span className="sr-only">{t('Email')}</span>
+        <input placeholder={t('Email')} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
       </label>
       <label className="field">
-        {t('Password')}
-        <input
+        <span className="sr-only">{t('Password')}</span>
+        <input placeholder={t('Password')}
           type="password"
           autoComplete={signingIn ? 'current-password' : 'new-password'}
           minLength={signingIn ? undefined : 10}
@@ -133,20 +133,20 @@ export function AuthForm({
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy}>
+      <button type="submit" className="primary" disabled={busy}>
         {signingIn ? t('Sign in') : t('Create account')}
       </button>
       {signingIn && reset && (
-        <button type="button" className="link" onClick={() => switchTo('forgot')}>
+        <button type="button" className="quiet ink" onClick={() => switchTo('forgot')}>
           {t('Forgot your password?')}
         </button>
       )}
-      <button type="button" className="link" onClick={() => switchTo(signingIn ? 'sign-up' : 'sign-in')}>
+      <button type="button" className="quiet ink" onClick={() => switchTo(signingIn ? 'sign-up' : 'sign-in')}>
         {signingIn ? t('New here? Create an account') : t('Have an account? Sign in')}
       </button>
       {demo && onDemo && (
         <div className="demo-offer">
-          <span className="muted small">{t('Just looking?')}</span>
+          <span className="muted">{t('Just looking?')}</span>
           <button type="button" className="secondary" onClick={onDemo}>
             {t('Try the demo')}
           </button>

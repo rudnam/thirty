@@ -1,0 +1,244 @@
+// The day: choose what, when, the half hour (begin, pause, resume, time up,
+// keep going, done), one line, and the thread. The clock is pinned to the
+// sample's morning, Sunday 6 December 2026 at 08:05, and moves only when a
+// test moves it.
+const { test, expect, signUp, pinClock, seedDays, TODAY } = require('./fixtures');
+
+test.use({ timezoneId: 'UTC' });
+
+const what = (page) => page.getByRole('textbox', { name: 'What will you do on purpose today?' });
+
+test('choose, when, the half hour, one line, and the thread', async ({ page }) => {
+  await pinClock(page);
+  await signUp(page);
+
+  // What: one thing.
+  await expect(page.getByRole('heading', { name: 'What will you do on purpose today?' })).toBeVisible();
+  await expect(page.getByText('Sunday, December 6')).toBeVisible();
+  await expect(page.getByText('Good morning')).toBeVisible();
+  await what(page).fill('Call Lola');
+  await page.getByRole('button', { name: 'Next: when' }).click();
+
+  // When: after work, at its default time.
+  await expect(page.getByRole('heading', { name: 'When?' })).toBeVisible();
+  await expect(page.getByText('Or leave it open. Any time today counts.')).toBeVisible();
+  await page.getByRole('button', { name: 'After work 6:00 pm' }).click();
+  await expect(page.getByText('I’ll stay quiet until then.')).toBeVisible();
+  await page.getByRole('button', { name: 'Set for After work · 6:00 pm' }).click();
+
+  // Chosen, waiting.
+  await expect(page.getByRole('heading', { name: 'Call Lola' })).toBeVisible();
+  await expect(page.getByText('Today, on purpose')).toBeVisible();
+  await expect(page.getByText('In 9 h 55 min')).toBeVisible();
+  await page.getByRole('button', { name: 'Begin 30 min' }).click();
+
+  // The half hour, counting down from the time it began.
+  const timer = page.getByRole('timer');
+  await expect(timer).toHaveText('30:00');
+  await page.clock.fastForward('05:50');
+  await expect(timer).toHaveText('24:10');
+  await expect(page.getByText('left', { exact: true })).toBeVisible();
+
+  // Paused, the time stands still.
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.getByText('paused', { exact: true })).toBeVisible();
+  await page.clock.fastForward('10:00');
+  await expect(timer).toHaveText('24:10');
+  await expect(page.getByRole('button', { name: 'Move to tomorrow' })).toBeVisible();
+  // A reload keeps it: the day is in this browser and on the server.
+  await page.reload();
+  await expect(timer).toHaveText('24:10');
+  await page.getByRole('button', { name: 'Resume' }).click();
+
+  // Time up: thirty minutes, and an offer to keep going.
+  await page.clock.fastForward('24:10');
+  await expect(page.getByText('Thirty minutes', { exact: true })).toBeVisible();
+  await expect(timer).toHaveText('30:00');
+  await expect(page.getByText('keep going if you like')).toBeVisible();
+  await page.getByRole('button', { name: 'Keep going' }).click();
+  await page.clock.fastForward('04:12');
+  await expect(page.getByText('past thirty')).toBeVisible();
+  await expect(timer).toHaveText('34:12');
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  // One line, optional.
+  await expect(page.getByRole('heading', { name: 'One line for today?' })).toBeVisible();
+  await expect(page.getByText('34 minutes, on purpose')).toBeVisible();
+  await expect(page.getByText('Optional. Skipping still counts.')).toBeVisible();
+  const keep = page.getByRole('button', { name: 'Keep it' });
+  await expect(keep).toBeDisabled();
+  const line = 'Lola told the story about the typhoon again. I asked more this time.';
+  await page.getByRole('textbox', { name: 'One line for today?' }).fill(line);
+  await keep.click();
+
+  // Finished.
+  await expect(page.getByRole('heading', { name: 'Call Lola' })).toBeVisible();
+  await expect(page.getByText(line)).toBeVisible();
+  await expect(page.getByText('1 of 1 day on purpose')).toBeVisible();
+
+  // The server keeps the day as it was lived.
+  await expect
+    .poll(async () => {
+      const { days } = await (await page.request.get('/api/days')).json();
+      const d = days.find((x) => x.date === TODAY);
+      return d && [d.status, d.at, Math.round(d.elapsed_ms / 1000), d.line];
+    })
+    .toEqual(['done', 'after_work', 34 * 60 + 12, line]);
+
+  // The thread.
+  await page.getByRole('link', { name: 'The thread' }).last().click();
+  await expect(page.getByRole('heading', { name: 'December' })).toBeVisible();
+  await expect(page.getByText('1 of 1 day on purpose')).toBeVisible();
+  await expect(page.getByText(line)).toBeVisible();
+  await expect(page.getByText('Call Lola · 34 min')).toBeVisible();
+  await page.getByRole('link', { name: 'Back' }).click();
+  await expect(page.getByText(line)).toBeVisible();
+});
+
+test('skipping the line still counts, and a line can be added later', async ({ page }) => {
+  await pinClock(page);
+  await signUp(page);
+  await what(page).fill('Stretch');
+  await what(page).press('Enter');
+  await page.getByRole('button', { name: 'Any time today' }).click();
+  await page.getByRole('button', { name: 'Begin 30 min' }).click();
+  await page.clock.fastForward('12:00');
+  await page.getByRole('button', { name: 'Finish early' }).click();
+  await expect(page.getByText('12 minutes, on purpose')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByRole('heading', { name: 'Stretch' })).toBeVisible();
+  await expect(page.getByText('1 of 1 day on purpose')).toBeVisible();
+  await page.getByRole('button', { name: 'Add a line' }).click();
+  await page.getByRole('textbox', { name: 'One line for today?' }).fill('Slow, and it helped.');
+  await page.getByRole('textbox', { name: 'One line for today?' }).press('Enter');
+  await expect(page.getByText('Slow, and it helped.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Change the line' })).toBeVisible();
+});
+
+test('one tap reuses a past choice, and a day can move to tomorrow', async ({ page }) => {
+  await pinClock(page);
+  await signUp(page);
+  await seedDays(page);
+  await page.reload();
+
+  await expect(page.getByText('One tap is enough on a hard day.')).toBeVisible();
+  await page.getByRole('button', { name: 'Sketch', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'When?' })).toBeVisible();
+  await expect(page.getByText('Sketch', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Pick a time' }).click();
+  await page.getByLabel('Time').fill('19:30');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('button', { name: 'Set for 7:30 pm' }).click();
+
+  // The days before today show above it.
+  await expect(page.getByRole('heading', { name: 'Sketch' })).toBeVisible();
+  await expect(page.getByText('Walked to the river. The water was louder than I remembered.')).toBeVisible();
+
+  // Changed before it begins.
+  await page.getByRole('button', { name: 'Change' }).click();
+  await expect(page.getByText('Something else today')).toBeVisible();
+  await what(page).fill('Guitar');
+  await page.getByRole('button', { name: 'Next: when' }).click();
+  await page.getByRole('button', { name: 'Set for 7:30 pm' }).click();
+  await expect(page.getByRole('heading', { name: 'Guitar' })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Move to tomorrow' }).click();
+  await expect(page.getByText('Moved to tomorrow. That’s allowed.')).toBeVisible();
+  await expect(page.getByText('See you tomorrow.')).toBeVisible();
+  await expect
+    .poll(async () => {
+      const { days } = await (await page.request.get('/api/days')).json();
+      const tomorrow = days.find((d) => d.date === '2026-12-07');
+      return [days.find((d) => d.date === TODAY)?.status, tomorrow?.target, tomorrow?.rolled_from, tomorrow?.at];
+    })
+    .toEqual(['rolled', 'Guitar', TODAY, '19:30']);
+
+  // Tomorrow, it's waiting, carried over.
+  await page.clock.fastForward('24:00:00');
+  await page.reload();
+  await expect(page.getByText('Today, carried over from yesterday')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Guitar' })).toBeVisible();
+});
+
+test('the thread reads the days back by month, gaps as dots', async ({ page }) => {
+  await pinClock(page);
+  await signUp(page);
+  await seedDays(page);
+  await page.goto('/app/#/thread');
+  await expect(page.getByRole('heading', { name: 'December' })).toBeVisible();
+  await expect(page.getByText('4 of 5 days on purpose')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'November' })).toBeVisible();
+  await expect(page.getByText('22 of 29 days on purpose')).toBeVisible();
+  await expect(page.getByText('Sketched the balcony plants. First drawing in two years. Bad, but mine.')).toBeVisible();
+  await expect(page.getByText('Fix the bike chain · 52 min')).toBeVisible();
+  // A missed day is a dot, named for screen readers by its date.
+  await expect(page.getByRole('listitem', { name: 'Fri 4' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Each day of the month as a bar, as tall as the time it took' })).toHaveCount(2);
+});
+
+test('a new account has an empty thread', async ({ page }) => {
+  await signUp(page);
+  await page.getByRole('link', { name: 'The thread' }).click();
+  await expect(page.getByText('The thread starts today.')).toBeVisible();
+});
+
+test.describe('validation', () => {
+  test('nothing goes on without a choice, and a choice is one line of at most 140 characters', async ({ page }) => {
+    await signUp(page);
+    const next = page.getByRole('button', { name: 'Next: when' });
+    await expect(next).toBeDisabled();
+    await what(page).fill('   ');
+    await expect(next).toBeDisabled();
+    await what(page).press('Enter');
+    await expect(page.getByRole('heading', { name: 'When?' })).toHaveCount(0);
+    await what(page).fill('x'.repeat(200));
+    await expect(what(page)).toHaveValue('x'.repeat(140));
+  });
+
+  test("the server's refusal is shown, in the language in use", async ({ page }) => {
+    await pinClock(page);
+    await signUp(page);
+    await page.route('**/api/days/*', (route) =>
+      route.request().method() === 'PUT'
+        ? route.fulfill({ status: 400, contentType: 'application/json', body: JSON.stringify({ error: "what you'll do must be 1 to 140 characters" }) })
+        : route.continue(),
+    );
+    await what(page).fill('Call Lola');
+    await page.getByRole('button', { name: 'Next: when' }).click();
+    await page.getByRole('button', { name: 'Any time today' }).click();
+    await expect(page.getByRole('alert')).toHaveText("what you'll do must be 1 to 140 characters");
+
+    await page.getByRole('link', { name: 'Settings' }).click();
+    await page.getByLabel('Language').selectOption('ja');
+    await page.getByRole('link', { name: '戻る' }).click();
+    await page.getByRole('button', { name: '変更' }).click();
+    await page.getByRole('button', { name: '次へ: いつ' }).click();
+    await page.getByRole('button', { name: /^仕事の前/ }).click();
+    await page.getByRole('button', { name: '仕事の前 · 7:30に設定' }).click();
+    await expect(page.getByRole('alert')).toHaveText('やることは1〜140文字にしてください');
+  });
+
+  test('the server refuses a day that breaks the rules', async ({ page }) => {
+    await signUp(page);
+    const put = (body) => page.request.put(`/api/days/${TODAY}`, { data: { status: 'set', updated_at: new Date().toISOString(), ...body } });
+    for (const [body, message] of [
+      [{ target: 'x'.repeat(141) }, "what you'll do must be 1 to 140 characters"],
+      [{ target: 'Walk', at: '25:00' }, 'when must be a moment of the day or a time like 07:30'],
+      [{ target: 'Walk', line: 'x'.repeat(281) }, 'the line must be at most 280 characters'],
+    ]) {
+      const res = await put(body);
+      expect(res.status()).toBe(400);
+      expect((await res.json()).error).toBe(message);
+    }
+  });
+});
+
+test('the named moments follow Settings', async ({ page }) => {
+  await signUp(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByLabel('After work').fill('17:30');
+  await page.getByRole('link', { name: 'Back' }).click();
+  await what(page).fill('Walk, no phone');
+  await page.getByRole('button', { name: 'Next: when' }).click();
+  await expect(page.getByRole('button', { name: 'After work 5:30 pm' })).toBeVisible();
+});

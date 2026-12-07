@@ -5,8 +5,9 @@
 //	go run ./e2e/seed -url http://server:8080 -email preview@example.com -password preview-password
 //
 // It goes through the API, as a user would, so it needs no access to the
-// database and keeps working as the schema changes. When you replace the
-// example feature, replace what this adds too.
+// database and keeps working as the schema changes. It adds the demo's
+// sample days (internal/demo): a month and a bit of someone's thread, with
+// gaps, up to yesterday, and leaves today to choose.
 package main
 
 import (
@@ -18,30 +19,30 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"time"
-)
 
-// notes are added oldest first, so the list shows the last one at the top.
-var notes = []string{
-	"Welcome! This preview starts with a few sample notes.",
-	"Groceries: eggs, rice, miso, spring onions",
-	"Book the dentist for next month",
-	"Idea: a weekly summary email",
-	"Call the bank about the card replacement",
-}
+	"github.com/rudnam/thirty/internal/demo"
+)
 
 func main() {
 	base := flag.String("url", "http://localhost:8080", "the app's address")
 	email := flag.String("email", "preview@example.com", "account to fill")
 	password := flag.String("password", "preview-password", "its password")
+	lang := flag.String("lang", "en", "the sample's language: en or ja")
+	tz := flag.String("tz", "Local", "the time zone whose today the days lead up to")
 	flag.Parse()
+	zone, err := time.LoadLocation(*tz)
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	jar, _ := cookiejar.New(nil)
 	c := &client{base: *base, http: &http.Client{Jar: jar, Timeout: 30 * time.Second}}
 	c.must("POST", "/api/login", map[string]string{"email": *email, "password": *password})
-	for _, body := range notes {
-		c.must("POST", "/api/notes", map[string]string{"body": body})
+	sample := demo.Days(*lang, time.Now(), zone)
+	for _, d := range sample {
+		c.must("PUT", "/api/days/"+d.Date, d)
 	}
-	fmt.Printf("Added %d sample notes for %s\n", len(notes), *email)
+	fmt.Printf("Added %d sample days for %s\n", len(sample), *email)
 }
 
 type client struct {

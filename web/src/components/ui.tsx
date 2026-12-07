@@ -1,0 +1,102 @@
+// The app's small parts, as the Android app's design system draws them
+// (android/core/designsystem): line icons, the ink pill, quiet links, chips,
+// the hairline. Their looks are in styles.css.
+import type { ReactNode } from 'react';
+
+/** Line icons: SVG paths on a 24-unit grid, drawn with one round stroke. */
+export const icons = {
+  back: 'M15 5l-7 7 7 7',
+  close: 'M6 6l12 12M18 6L6 18',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0zM10 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z',
+  /** The thread: lines of a diary, the last one short. */
+  thread: 'M4 7h16M4 12h16M4 17h9',
+};
+
+export function Icon({ path }: { path: string }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={path} />
+    </svg>
+  );
+}
+
+/** An icon that goes somewhere (a link) or does something (a button), named for screen readers. */
+export function IconLink({ path, label, href, onClick }: { path: string; label: string; href?: string; onClick?: () => void }) {
+  if (href)
+    return (
+      <a className="icon-button" href={href} aria-label={label} title={label}>
+        <Icon path={path} />
+      </a>
+    );
+  return (
+    <button type="button" className="icon-button" aria-label={label} title={label} onClick={onClick}>
+      <Icon path={path} />
+    </button>
+  );
+}
+
+/** The main action: an ink pill. With trailing ("30 min") the label sits left and the detail right, faded. */
+export function Primary({
+  children,
+  onClick,
+  disabled,
+  trailing,
+  type = 'button',
+}: {
+  children: ReactNode;
+  onClick?: () => void;
+  disabled?: boolean;
+  trailing?: string;
+  type?: 'button' | 'submit';
+}) {
+  return (
+    <button type={type} className={trailing ? 'primary split' : 'primary'} onClick={onClick} disabled={disabled}>
+      <span>{children}</span>
+      {trailing && (
+        <>
+          {' '}
+          <span className="trailing">{trailing}</span>
+        </>
+      )}
+    </button>
+  );
+}
+
+/** A text-only action, grey. */
+export function Quiet({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+  return (
+    <button type="button" className="quiet" onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+/** A choice among a few, as a small pill: on, it's ink; off, a sheet. */
+export function Chip({ children, detail, selected, onClick }: { children: ReactNode; detail?: string; selected?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" className="chip" aria-pressed={selected ?? false} onClick={onClick}>
+      <span className="chip-text">{children}</span>
+      {detail && (
+        <>
+          {' '}
+          <span className="chip-detail">{detail}</span>
+        </>
+      )}
+    </button>
+  );
+}
+
+/** The only progress the app draws: a hairline, filled from the start by fraction. */
+export function Hairline({ fraction, paused }: { fraction: number; paused?: boolean }) {
+  const f = Math.min(1, Math.max(0, fraction));
+  return (
+    <div className={paused ? 'hairline paused' : 'hairline'} aria-hidden="true">
+      <div className="hairline-fill" style={{ width: `${f * 100}%` }} />
+    </div>
+  );
+}
+
+/** A small dot in ember: "this, now". */
+export function EmberDot() {
+  return <span className="ember-dot" aria-hidden="true" />;
+}

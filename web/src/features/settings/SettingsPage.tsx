@@ -1,0 +1,139 @@
+// Settings, as in the Android app: when the named moments are, the
+// appearance, the language, and the account.
+import { useState, type FormEvent } from 'react';
+import { api, errorMessage, type Me } from '../../api';
+import { IconLink, icons } from '../../components/ui';
+import { LanguagePicker } from '../../components/LanguagePicker';
+import { t } from '../../i18n';
+import { href } from '../../router';
+import { MOMENTS } from '../today/model';
+import { momentName } from '../today/text';
+import { setAppearance, setMoment, usePrefs, type Appearance } from './prefs';
+
+export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: () => void; onDeleted: () => void }) {
+  const prefs = usePrefs();
+  const appearances: [Appearance, string][] = [
+    ['auto', t('Auto')],
+    ['light', t('Light')],
+    ['dark', t('Dark')],
+  ];
+  return (
+    <div className="frame settings-frame">
+      <header className="bar">
+        <IconLink path={icons.back} label={t('Back')} href={href('home')} />
+        <h1 className="bar-title">{t('Settings')}</h1>
+      </header>
+      <main className="settings">
+        <section aria-labelledby="your-day">
+          <h2 className="eyebrow" id="your-day">
+            {t('Your day')}
+          </h2>
+          <p className="hint">{t('When “Before work”, “Lunch” and the others are. A day set for one reminds you then.')}</p>
+          {MOMENTS.map((m) => (
+            <label key={m} className="setting-row">
+              <span>{momentName(m)}</span>
+              <input
+                type="time"
+                className="time-input"
+                value={prefs.moments[m]}
+                required
+                onChange={(e) => e.target.value && setMoment(m, e.target.value)}
+              />
+            </label>
+          ))}
+        </section>
+        <hr />
+        <section aria-labelledby="appearance">
+          <h2 className="eyebrow" id="appearance">
+            {t('Appearance')}
+          </h2>
+          <div className="segmented" role="radiogroup" aria-labelledby="appearance">
+            {appearances.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={prefs.appearance === value}
+                onClick={() => setAppearance(value)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="setting-row">
+            <span>{t('Language')}</span>
+            <LanguagePicker />
+          </div>
+        </section>
+        <hr />
+        <section aria-labelledby="account">
+          <h2 className="eyebrow" id="account">
+            {t('Account')}
+          </h2>
+          <div className="setting-stack">
+            <span>{t('Signed in as')}</span>
+            <span className="hint">{me.demo ? t('Demo') : me.email}</span>
+          </div>
+          <button type="button" className="secondary wide" onClick={onSignOut}>
+            {me.demo ? t('End demo') : t('Sign out')}
+          </button>
+          {!me.demo && <DeleteAccount me={me} onDeleted={onDeleted} />}
+        </section>
+      </main>
+    </div>
+  );
+}
+
+function DeleteAccount({ me, onDeleted }: { me: Me; onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError('');
+    try {
+      await api.deleteAccount(me.has_password ? { password: value } : { email: value });
+      onDeleted();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+  if (!open)
+    return (
+      <button type="button" className="danger-link" onClick={() => setOpen(true)}>
+        {t('Delete account')}
+      </button>
+    );
+  return (
+    <form className="delete-form" onSubmit={submit}>
+      <p className="muted">{t('This deletes your account and everything in it, for good.')}</p>
+      <label className="field">
+        <span>{me.has_password ? t('Your password') : t('Type your email to confirm')}</span>
+        <input
+          type={me.has_password ? 'password' : 'email'}
+          autoComplete={me.has_password ? 'current-password' : 'off'}
+          required
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        />
+      </label>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <div className="row">
+        <button type="submit" className="danger" disabled={busy || !value}>
+          {t('Delete')}
+        </button>
+        <button type="button" className="quiet" onClick={() => setOpen(false)}>
+          {t('Cancel')}
+        </button>
+      </div>
+    </form>
+  );
+}

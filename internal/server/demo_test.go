@@ -1,11 +1,21 @@
 package server_test
 
 import (
-	"strings"
 	"testing"
+	"time"
 
 	"github.com/rudnam/thirty/internal/config"
+	"github.com/rudnam/thirty/internal/days"
 )
+
+func tokyo(t *testing.T) *time.Location {
+	t.Helper()
+	zone, err := time.LoadLocation("Asia/Tokyo")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return zone
+}
 
 func withDemo(c *config.Config) {
 	c.Demo = true
@@ -29,18 +39,24 @@ func startDemo(t *testing.T, c *client, lang string) meJSON {
 	return me
 }
 
-// notesOf lists the signed-in person's notes, newest first.
-func notesOf(t *testing.T, c *client) []string {
+// daysOf lists the signed-in person's days.
+func daysOf(t *testing.T, c *client) []days.Day {
 	t.Helper()
-	var notes []struct{ Body string }
-	if code := c.do("GET", "/api/notes", nil, &notes); code != 200 {
-		t.Fatalf("GET /api/notes: %d", code)
+	var page days.Page
+	if code := c.do("GET", "/api/days", nil, &page); code != 200 {
+		t.Fatalf("GET /api/days: %d", code)
 	}
-	bodies := make([]string, len(notes))
-	for i, n := range notes {
-		bodies[i] = n.Body
+	return page.Days
+}
+
+// hasTarget reports whether one of list's days was for target.
+func hasTarget(list []days.Day, target string) bool {
+	for _, d := range list {
+		if d.Target == target {
+			return true
+		}
 	}
-	return bodies
+	return false
 }
 
 func TestDemoInJapanese(t *testing.T) {
@@ -51,9 +67,16 @@ func TestDemoInJapanese(t *testing.T) {
 		t.Fatal("options don't offer the demo")
 	}
 	startDemo(t, c, "ja")
-	notes := notesOf(t, c)
-	if len(notes) < 3 || !strings.HasPrefix(notes[len(notes)-1], "デモへようこそ") {
-		t.Errorf("notes %q", notes)
+	list := daysOf(t, c)
+	if len(list) < 20 || !hasTarget(list, "スケッチ") {
+		t.Errorf("days %+v", list)
+	}
+	// Dated in the visitor's time zone, up to yesterday there.
+	yesterday := time.Now().In(tokyo(t)).AddDate(0, 0, -1).Format(time.DateOnly)
+	for _, d := range list {
+		if d.Date > yesterday || d.Status != "done" {
+			t.Errorf("day %s (%s) is not done before today in Tokyo (%s)", d.Date, d.Status, yesterday)
+		}
 	}
 }
 
@@ -61,9 +84,8 @@ func TestDemoInEnglish(t *testing.T) {
 	ts := newTestServer(t, withDemo)
 	c := newClient(t, ts)
 	startDemo(t, c, "en-US,en;q=0.9")
-	notes := notesOf(t, c)
-	if len(notes) < 3 || !strings.HasPrefix(notes[len(notes)-1], "Welcome to the demo") {
-		t.Errorf("notes %q", notes)
+	if list := daysOf(t, c); len(list) < 20 || !hasTarget(list, "Walk, no phone") {
+		t.Errorf("days %+v", list)
 	}
 }
 
@@ -94,7 +116,7 @@ func TestDemoIsDeleted(t *testing.T) {
 		t.Errorf("%d demos; the expired one should be gone", n)
 	}
 	var orphans int
-	conn.QueryRow(`SELECT count(*) FROM notes WHERE user_id NOT IN (SELECT id FROM users)`).Scan(&orphans)
+	conn.QueryRow(`SELECT count(*) FROM days WHERE user_id NOT IN (SELECT id FROM users)`).Scan(&orphans)
 	if orphans != 0 {
 		t.Errorf("%d records outlived their demo", orphans)
 	}

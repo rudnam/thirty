@@ -7,18 +7,20 @@ test('sign up, sign out and sign in again', async ({ page }) => {
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What will you do on purpose today?' })).toBeVisible();
 
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await expect(page.getByText(email)).toBeVisible();
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
 
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password').fill(PASSWORD);
   await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What will you do on purpose today?' })).toBeVisible();
 
   await page.reload(); // the session survives a reload
-  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What will you do on purpose today?' })).toBeVisible();
 });
 
 test('a wrong password shows an error', async ({ page }) => {
@@ -74,7 +76,7 @@ test('a forgotten password is reset with the emailed link, which signs out every
   await page.getByLabel('New password').fill('a brand new password');
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByRole('status')).toHaveText('Your new password is saved.');
-  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'What will you do on purpose today?' })).toBeVisible();
   await expect(page).not.toHaveURL(/token=/);
   expect((await request.get('/api/me')).status()).toBe(401);
 
@@ -84,7 +86,7 @@ test('a forgotten password is reset with the emailed link, which signs out every
   await page.getByRole('button', { name: 'Save password' }).click();
   await expect(page.getByRole('alert')).toHaveText('this link has expired or was already used; ask for a new one');
   await page.getByRole('button', { name: 'Back to sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Notes' })).toBeVisible(); // still signed in with the new password
+  await expect(page.getByRole('heading', { name: 'What will you do on purpose today?' })).toBeVisible(); // still signed in with the new password
 });
 
 test('Continue with Google sends the browser to Google', async ({ page }) => {
@@ -103,4 +105,18 @@ test('a failed Google sign-in says why on the sign-in page', async ({ page }) =>
   await page.goto('/api/auth/google/callback?error=access_denied');
   await expect(page.getByRole('alert')).toHaveText('Google sign-in was cancelled.');
   await expect(page).toHaveURL(/^[^?]*$/);
+});
+
+test('an account can be deleted from Settings, with its password', async ({ page }) => {
+  const email = await signUp(page);
+  await page.getByRole('link', { name: 'Settings' }).click();
+  await page.getByRole('button', { name: 'Delete account' }).click();
+  await expect(page.getByText('This deletes your account and everything in it, for good.')).toBeVisible();
+  await page.getByLabel('Your password').fill('not the password');
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('alert')).toHaveText('the password is incorrect');
+  await page.getByLabel('Your password').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible();
+  expect((await page.request.post('/api/login', { data: { email, password: PASSWORD } })).status()).toBe(401);
 });

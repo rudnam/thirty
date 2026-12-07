@@ -14,6 +14,30 @@ else {
   });
   revealOnScroll();
   offerDemo();
+  drawMonth();
+}
+
+// The still of a month in the thread: November of the sample days
+// (internal/demo), one thin bar a day as tall as the time it took, a dot
+// for a day missed, nothing before the first day.
+function drawMonth() {
+  const bars = document.querySelector<HTMLElement>('#still-bars');
+  if (!bars) return;
+  const minutes: Record<number, number> = {
+    2: 18, 4: 30, 6: 31, 7: 30, 9: 38, 10: 30, 11: 30, 13: 30, 14: 48, 15: 30, 17: 30, 18: 36, 19: 30, 20: 30,
+    22: 30, 23: 30, 24: 22, 25: 30, 26: 30, 27: 30, 29: 45, 30: 52,
+  };
+  for (let day = 1; day <= 30; day++) {
+    const slot = document.createElement('span');
+    slot.className = 'bar-slot';
+    const mark = document.createElement('span');
+    if (minutes[day]) {
+      mark.className = 'bar-done';
+      mark.style.height = `${Math.min(1, (0.5 * Math.min(60, Math.max(5, minutes[day]))) / 30) * 100}%`;
+    } else if (day > 1) mark.className = 'bar-dot';
+    slot.append(mark);
+    bars.append(slot);
+  }
 }
 
 // "Try the demo" shows only when the server offers demos (DEMO).
