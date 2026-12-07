@@ -14,13 +14,17 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** The app's line icons: SVG paths on a 24-unit grid, drawn with one round 2-unit stroke. */
+/** The app's line icons: SVG paths on a 24-unit grid, drawn with one round 1.75-unit stroke. */
 object ThirtyIcons {
     const val add = "M12 5v14M5 12h14"
     const val back = "M15 5l-7 7 7 7"
     const val trash = "M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"
     const val settings = "M4 7h10M18 7h2M4 17h4M12 17h8M16 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0zM10 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z"
     const val clock = "M21 12a9 9 0 1 1-18 0a9 9 0 1 1 18 0zM12 7v5l3 2"
+
+    /** The thread: lines of a diary, the last one short. */
+    const val thread = "M4 7h16M4 12h16M4 17h9"
+    const val close = "M6 6l12 12M18 6L6 18"
 
     private val cache = HashMap<String, ImageVector>()
 
@@ -30,7 +34,7 @@ object ThirtyIcons {
                 pathData = PathParser().parsePathString(d).toNodes(),
                 fill = null,
                 stroke = SolidColor(Color.Black),
-                strokeLineWidth = 2f,
+                strokeLineWidth = 1.75f,
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
             )

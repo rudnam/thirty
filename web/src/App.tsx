@@ -3,7 +3,10 @@ import { api, ApiError, errorMessage, type Me } from './api';
 import { AuthForm } from './components/AuthForm';
 import { LanguagePicker } from './components/LanguagePicker';
 import { ResetPasswordForm } from './components/ResetPasswordForm';
-import { NotesPage } from './features/notes/NotesPage';
+import { SettingsPage } from './features/settings/SettingsPage';
+import { ThreadPage } from './features/thread/ThreadPage';
+import { closeDays, openDays } from './features/today/store';
+import { TodayPage } from './features/today/TodayPage';
 import { t, tx, useLanguage } from './i18n';
 import { initialNotice, type Notice } from './notice';
 import { replaceRoute, useRoute } from './router';
@@ -63,39 +66,71 @@ export function App() {
 
   /** From a demo to the sign-up form. Signing out deletes the demo. */
   async function leaveDemo() {
+    closeDays();
     await api.signOut();
+    replaceRoute('home');
     setSession({ status: 'signed-out', mode: 'sign-up' });
   }
 
   async function signOut() {
+    closeDays();
     await api.signOut();
+    replaceRoute('home');
     setSession({ status: 'signed-out' });
   }
+
+  // The signed-in account's days: this browser's copy at once, then the server's.
+  const signedIn = session.status === 'signed-in' ? session.me : null;
+  const account = signedIn && (signedIn.demo ? 'demo' : signedIn.email);
+  useEffect(() => {
+    if (account) openDays(account, account === 'demo');
+  }, [account]);
 
   // The emailed reset link, whether or not this browser is signed in.
   const resetting = route.page === 'reset' && (session.status === 'signed-in' || session.status === 'signed-out');
 
+  if (session.status === 'signed-in' && !resetting) {
+    const me = session.me;
+    if (route.page === 'thread') return <ThreadPage />;
+    if (route.page === 'settings')
+      return (
+        <SettingsPage
+          me={me}
+          onSignOut={signOut}
+          onDeleted={() => {
+            closeDays();
+            replaceRoute('home');
+            setSession({ status: 'signed-out' });
+          }}
+        />
+      );
+    const banners = (session.notice || me.demo || me.confirm_email) && (
+      <div className="banners">
+        {session.notice && (
+          <p role={session.notice.ok ? 'status' : 'alert'} className={session.notice.ok ? 'notice' : 'notice error'}>
+            {session.notice.message}
+          </p>
+        )}
+        {me.demo && <DemoBanner onCreateAccount={leaveDemo} />}
+        {me.confirm_email && <ConfirmEmail email={me.email} />}
+      </div>
+    );
+    return <TodayPage banners={banners || null} />;
+  }
+
   return (
-    <>
-      <header className="topbar">
-        <a className="brand" href="/">
+    <div className="outside">
+      <header className="outside-bar">
+        <LanguagePicker />
+      </header>
+      <main className="outside-page">
+        <a className="wordmark" href="/">
           Thirty
         </a>
-        <span className="account">
-          {session.status === 'signed-in' && (
-            <>
-              <span className="muted">{session.me.demo ? t('Demo') : session.me.email}</span>
-              <button className="link" onClick={signOut}>
-                {session.me.demo ? t('End demo') : t('Sign out')}
-              </button>
-            </>
-          )}
-          <LanguagePicker />
-        </span>
-      </header>
-      <main className="page">
         {session.status === 'loading' && (
-          <p className="muted">{session.demo ? t('Setting up your demo…') : t('Loading…')}</p>
+          <p className="muted" aria-busy="true">
+            {session.demo ? t('Setting up your demo…') : t('Loading…')}
+          </p>
         )}
         {session.status === 'error' && (
           <p role="alert" className="error">
@@ -122,34 +157,24 @@ export function App() {
             onDemo={startDemo}
           />
         )}
-        {!resetting && session.status === 'signed-in' && (
-          <div className="stack">
-            {session.notice && (
-              <p role={session.notice.ok ? 'status' : 'alert'} className={session.notice.ok ? 'notice' : 'notice error'}>
-                {session.notice.message}
-              </p>
-            )}
-            {session.me.demo && <DemoBanner onCreateAccount={leaveDemo} />}
-            {session.me.confirm_email && <ConfirmEmail email={session.me.email} />}
-            <NotesPage />
-          </div>
-        )}
       </main>
-    </>
+    </div>
   );
 }
 
 /** In a demo: what this is, and the way to an account of one's own. */
 function DemoBanner({ onCreateAccount }: { onCreateAccount: () => void }) {
   return (
-    <div className="notice row" role="note">
-      <span className="grow">
+    <div className="notice" role="note">
+      <p>
         <strong>{t('This is a demo with sample data.')}</strong>{' '}
-        {t('Change anything you like: nobody else sees it, and it’s deleted within a day.')}
-      </span>
-      <button type="button" className="secondary" onClick={onCreateAccount}>
-        {t('Create your account')}
-      </button>
+        <span className="muted">{t('Change anything you like: nobody else sees it, and it’s deleted within a day.')}</span>
+      </p>
+      <div className="notice-actions">
+        <button type="button" className="quiet ink" onClick={onCreateAccount}>
+          {t('Create your account')}
+        </button>
+      </div>
     </div>
   );
 }
@@ -167,17 +192,19 @@ function ConfirmEmail({ email }: { email: string }) {
     }
   }
   return (
-    <div className="notice row">
-      <span className="grow">
+    <div className="notice">
+      <p>
         {state === 'sent'
           ? tx('Sent. Check your inbox at {email}.', { email: <strong>{email}</strong> })
           : tx('Confirm your email: open the link we sent to {email}.', { email: <strong>{email}</strong> })}
         {state !== 'idle' && state !== 'sending' && state !== 'sent' && <span className="error block">{state}</span>}
-      </span>
+      </p>
       {state !== 'sent' && (
-        <button type="button" className="link" disabled={state === 'sending'} onClick={resend}>
-          {t('Send again')}
-        </button>
+        <div className="notice-actions">
+          <button type="button" className="quiet ink" disabled={state === 'sending'} onClick={resend}>
+            {t('Send again')}
+          </button>
+        </div>
       )}
     </div>
   );

@@ -18,7 +18,7 @@ internal interface DataModule {
     fun updateRepository(impl: ServerUpdateRepository): UpdateRepository
 
     @Binds
-    fun notesRepository(impl: OfflineFirstNotesRepository): NotesRepository
+    fun daysRepository(impl: OfflineFirstDaysRepository): DaysRepository
 
     @Binds
     fun outboxScheduler(impl: WorkManagerOutboxScheduler): OutboxScheduler

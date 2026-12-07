@@ -27,8 +27,8 @@ export function ResetPasswordForm({ token, onDone, onCancel }: { token: string; 
       <h1>{t('Choose a new password')}</h1>
       <p className="muted">{t("You'll be signed out on your other devices.")}</p>
       <label className="field">
-        {t('New password')}
-        <input
+        <span className="sr-only">{t('New password')}</span>
+        <input placeholder={t('New password')}
           type="password"
           autoComplete="new-password"
           minLength={10}
@@ -43,10 +43,10 @@ export function ResetPasswordForm({ token, onDone, onCancel }: { token: string; 
           {error}
         </p>
       )}
-      <button type="submit" disabled={busy || !token}>
+      <button type="submit" className="primary" disabled={busy || !token}>
         {t('Save password')}
       </button>
-      <button type="button" className="link" onClick={onCancel}>
+      <button type="button" className="quiet ink" onClick={onCancel}>
         {t('Back to sign in')}
       </button>
     </form>

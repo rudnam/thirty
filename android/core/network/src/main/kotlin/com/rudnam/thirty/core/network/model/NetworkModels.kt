@@ -2,9 +2,13 @@ package com.rudnam.thirty.core.network.model
 
 import com.rudnam.thirty.core.model.ChangelogEntry
 import com.rudnam.thirty.core.model.Me
-import com.rudnam.thirty.core.model.Note
+import com.rudnam.thirty.core.model.Day
+import com.rudnam.thirty.core.model.Status
+import com.rudnam.thirty.core.model.When
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import java.time.Instant
+import java.time.LocalDate
 import java.time.OffsetDateTime
 
 // The server's JSON, as the Go handlers write it (web/src/api.ts has the same shapes).
@@ -41,18 +45,56 @@ data class NetworkAppCode(val code: String, val verifier: String)
 @Serializable
 data class NetworkDeleteAccount(val password: String? = null, val email: String? = null)
 
+/** A day (internal/days): dates are the phone's local dates, times RFC 3339. */
 @Serializable
-data class NetworkNote(
-    val id: Long,
-    val body: String,
-    @SerialName("created_at") val createdAt: String,
+data class NetworkDay(
+    val date: String,
+    val target: String,
+    val at: String = "",
+    val status: String,
+    @SerialName("elapsed_ms") val elapsedMs: Long = 0,
+    @SerialName("run_started_at") val runStartedAt: String? = null,
+    @SerialName("rolled_from") val rolledFrom: String? = null,
+    @SerialName("completed_at") val completedAt: String? = null,
+    val line: String = "",
+    @SerialName("updated_at") val updatedAt: String,
 )
 
-// Go writes times as RFC 3339 with an offset, which older Androids' Instant.parse refuses.
-fun NetworkNote.asModel() = Note(id, body, OffsetDateTime.parse(createdAt).toInstant())
-
 @Serializable
-data class NetworkNoteInput(val body: String)
+data class NetworkDays(val days: List<NetworkDay> = emptyList(), val cursor: Long = 0)
+
+// Go writes times as RFC 3339 with an offset, which older Androids' Instant.parse refuses.
+private fun instant(s: String): Instant = OffsetDateTime.parse(s).toInstant()
+
+/** Null for a status this build doesn't know (a newer server's): the day is left alone. */
+fun NetworkDay.asModel(): Day? {
+    val status = Status.of(status) ?: return null
+    return Day(
+        date = LocalDate.parse(date),
+        target = target,
+        at = When.of(at),
+        status = status,
+        elapsedMs = elapsedMs,
+        runStartedAt = runStartedAt?.let(::instant),
+        rolledFrom = rolledFrom?.let(LocalDate::parse),
+        completedAt = completedAt?.let(::instant),
+        line = line,
+        updatedAt = instant(updatedAt),
+    )
+}
+
+fun Day.asNetwork() = NetworkDay(
+    date = date.toString(),
+    target = target,
+    at = at.key,
+    status = status.key,
+    elapsedMs = elapsedMs,
+    runStartedAt = runStartedAt?.toString(),
+    rolledFrom = rolledFrom?.toString(),
+    completedAt = completedAt?.toString(),
+    line = line,
+    updatedAt = updatedAt.toString(),
+)
 
 @Serializable
 data class NetworkChangelogEntry(

@@ -3,6 +3,12 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The time-up alert on the minute, also in Doze. Android 14+ leaves it to the user (Settings asks);
+         without it the alert may come a little late. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
     <application
         android:name=".ThirtyApplication"
@@ -34,6 +40,19 @@
                 <data android:scheme="${applicationId}" />
             </intent-filter>
         </activity>
+
+        <!-- Time up, the reminder, the notifications' buttons, and setting the alarms again after a restart. -->
+        <receiver android:name=".system.AlarmReceiver" android:exported="false" />
+        <receiver android:name=".system.ReminderReceiver" android:exported="false" />
+        <receiver android:name=".system.ActionReceiver" android:exported="false" />
+        <receiver android:name=".system.BootReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
 
         <!-- WorkManager starts from ThirtyApplication, with Hilt's worker factory. -->
         <provider

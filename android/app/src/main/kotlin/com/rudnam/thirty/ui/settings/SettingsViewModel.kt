@@ -7,6 +7,8 @@ import com.rudnam.thirty.core.data.UserRepository
 import com.rudnam.thirty.core.datastore.Appearance
 import com.rudnam.thirty.core.datastore.UserPreferencesRepository
 import com.rudnam.thirty.core.model.Me
+import com.rudnam.thirty.core.model.Moment
+import com.rudnam.thirty.core.model.Moments
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -15,11 +17,14 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.LocalTime
 import javax.inject.Inject
 
 data class SettingsUiState(
     val me: Me? = null,
     val appearance: Appearance = Appearance.System,
+    /** When this phone takes "before work", "lunch" and the rest to be. */
+    val moments: Moments = Moments(),
     /** The delete-account dialog is open. */
     val deleting: Boolean = false,
     val busy: Boolean = false,
@@ -29,6 +34,7 @@ data class SettingsUiState(
 
 interface SettingsActions {
     fun setAppearance(appearance: Appearance)
+    fun setMoment(moment: Moment, time: LocalTime)
     fun signOut()
     fun askToDelete()
     fun cancelDelete()
@@ -37,7 +43,7 @@ interface SettingsActions {
     fun delete(confirmation: String)
 }
 
-/** The account and this phone's app: how it looks, signing out, deleting the account. */
+/** The account and this phone's app: the day's moments, how it looks, signing out, deleting the account. */
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val user: UserRepository,
@@ -46,11 +52,15 @@ class SettingsViewModel @Inject constructor(
     private val dialog = MutableStateFlow(SettingsUiState())
 
     val state: StateFlow<SettingsUiState> = combine(user.me, preferences.preferences, dialog) { me, prefs, d ->
-        d.copy(me = me, appearance = prefs.appearance)
+        d.copy(me = me, appearance = prefs.appearance, moments = prefs.moments)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     override fun setAppearance(appearance: Appearance) {
         viewModelScope.launch { preferences.setAppearance(appearance) }
+    }
+
+    override fun setMoment(moment: Moment, time: LocalTime) {
+        viewModelScope.launch { preferences.setMoment(moment, time) }
     }
 
     // Signed out, the app goes back to signing in on its own (MainActivityViewModel follows the session).

@@ -21,11 +21,33 @@ export interface AuthOptions {
   reset?: boolean;
 }
 
-export interface Note {
-  id: number;
-  body: string;
-  /** ISO 8601 timestamp. */
-  created_at: string;
+export type DayStatus = 'set' | 'running' | 'paused' | 'timeup' | 'done' | 'rolled';
+
+/** One day (internal/days): what was chosen, when, how the half hour went, and its line. */
+export interface Day {
+  /** The browser's calendar date, YYYY-MM-DD. */
+  date: string;
+  target: string;
+  /** '', a moment (before_work, lunch, after_work, before_bed) or a time like "07:30". */
+  at: string;
+  status: DayStatus;
+  /** Time banked before the current run. */
+  elapsed_ms: number;
+  /** ISO 8601; set exactly while running. */
+  run_started_at: string | null;
+  /** The earlier date it was moved from. */
+  rolled_from: string | null;
+  completed_at: string | null;
+  /** The one optional sentence written afterwards. */
+  line: string;
+  /** This browser's clock at the last change: the newest edit wins everywhere. */
+  updated_at: string;
+}
+
+/** The days changed after a cursor, and the cursor to send next time. */
+export interface DaysPage {
+  days: Day[];
+  cursor: number;
 }
 
 /** An error response from the API; message is safe to show the user. */
@@ -69,9 +91,13 @@ export const api = {
   /** Sets a new password with the emailed link's token, and signs in. */
   resetPassword: (token: string, password: string) => request<Me>('POST', '/api/password/reset', { token, password }),
 
-  notes: () => request<Note[]>('GET', '/api/notes'),
-  createNote: (body: string) => request<Note>('POST', '/api/notes', { body }),
-  deleteNote: (id: number) => request<void>('DELETE', `/api/notes/${id}`),
+  /** Deletes the account and everything in it: with its password, or its email if it has none. */
+  deleteAccount: (confirm: { password: string } | { email: string }) => request<void>('DELETE', '/api/me', confirm),
+
+  /** The days changed since cursor (0: all of them). */
+  days: (since: number) => request<DaysPage>('GET', `/api/days?since=${since}`),
+  /** Stores a whole day; answers with the day as stored, which may be a newer one. */
+  putDay: (day: Day) => request<Day>('PUT', `/api/days/${day.date}`, day),
 };
 
 /** A message to show for any thrown value, in the language in use. */

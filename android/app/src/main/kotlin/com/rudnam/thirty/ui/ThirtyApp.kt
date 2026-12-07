@@ -36,8 +36,10 @@ import com.rudnam.thirty.core.designsystem.component.SecondaryButton
 import com.rudnam.thirty.core.model.AppUpdate
 import com.rudnam.thirty.core.model.Me
 import com.rudnam.thirty.core.ui.openWeb
-import com.rudnam.thirty.feature.notes.navigation.NotesRoute
-import com.rudnam.thirty.feature.notes.navigation.notesScreen
+import com.rudnam.thirty.feature.thread.navigation.ThreadRoute
+import com.rudnam.thirty.feature.thread.navigation.threadScreen
+import com.rudnam.thirty.feature.today.navigation.TodayRoute
+import com.rudnam.thirty.feature.today.navigation.todayScreen
 import com.rudnam.thirty.feature.signin.navigation.SignInRoute
 import com.rudnam.thirty.feature.signin.navigation.signInScreen
 import com.rudnam.thirty.ui.settings.SettingsRoute
@@ -58,7 +60,7 @@ interface ShellActions {
     fun leaveDemo()
 }
 
-/** The app: signing in, the notes and the settings, each a destination of the NavHost. */
+/** The app: signing in, today, the thread and the settings, each a destination of the NavHost. */
 @Composable
 fun ThirtyApp(
     signedIn: Boolean,
@@ -76,17 +78,17 @@ fun ThirtyApp(
         shell.leaveDemo()
     }
 
-    // The app follows the session: the sign-in page without one, the notes with one.
+    // The app follows the session: the sign-in page without one, today with one.
     LaunchedEffect(signedIn) {
         val here = nav.currentBackStackEntry?.destination ?: return@LaunchedEffect
         if (signedIn != here.hasRoute(SignInRoute::class)) return@LaunchedEffect
-        val route: Any = if (signedIn) NotesRoute else SignInRoute(if (signUpNext) "sign-up" else "sign-in")
+        val route: Any = if (signedIn) TodayRoute else SignInRoute(if (signUpNext) "sign-up" else "sign-in")
         nav.navigate(route) { popUpTo(nav.graph.id) { inclusive = true } }
         signUpNext = false
     }
 
     // Where the app starts, fixed when it opens; after that it follows the session by navigating.
-    val start = remember { if (signedIn) NotesRoute else SignInRoute() }
+    val start = remember { if (signedIn) TodayRoute else SignInRoute() }
     NavHost(
         nav,
         startDestination = start,
@@ -98,8 +100,9 @@ fun ThirtyApp(
         popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(260, easing = EaseOut)) { it / 12 } },
     ) {
         signInScreen()
-        notesScreen(
-            onOpenSettings = { nav.navigate(SettingsRoute) },
+        todayScreen(
+            onThread = { nav.navigate(ThreadRoute) },
+            onSettings = { nav.navigate(SettingsRoute) },
             banners = {
                 Banners(
                     state,
@@ -109,11 +112,12 @@ fun ThirtyApp(
                 )
             },
         )
+        threadScreen(onBack = { nav.popBackStack() })
         settingsScreen(onBack = { nav.popBackStack() }, onLeaveDemo = leaveDemo)
     }
 }
 
-/** The notices above the notes: a newer build, the demo, confirming the email. */
+/** The notices above the day: a newer build, the demo, confirming the email. */
 @Composable
 private fun Banners(state: ShellState, onUpdate: () -> Unit, shell: ShellActions, onLeaveDemo: () -> Unit) {
     val me = state.me

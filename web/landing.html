@@ -3,16 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title data-ja="Thirty: ひとことで、何をするアプリか">Thirty: one line on what it does</title>
-<meta name="description" content="Thirty: say what the app does and who it's for, in a sentence." data-ja-content="Thirty: 何をするアプリか、誰のためのものかを一文で。">
-<meta name="theme-color" content="#2f5d50">
+<title data-ja="Thirty: 一日ひとつ、意識して">Thirty: one thing a day, on purpose</title>
+<meta name="description" content="Thirty asks for one thing a day, chosen on purpose, and thirty minutes for it. No streaks, no rings, no guilt." data-ja-content="Thirtyが求めるのは、自分で選んだ一日ひとつのことと、そのための30分。連続記録も、リングも、罪悪感もありません。">
+<meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0B0C" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <!-- The site's introduction, served at /. The app itself is at /app/
      (index.html). landing.ts shows it in Japanese (each text's translation
      is in its data-ja) and reveals sections as they scroll into view;
-     without it, everything simply shows in English. Replace the words and
-     the still with your app's. -->
+     without it, everything simply shows in English. The stills are drawn
+     with the app's own styles and words. -->
 <script type="module" src="/src/landing.ts"></script>
 </head>
 <body class="landing">
@@ -23,7 +24,7 @@
   </a>
   <div class="landing-bar-end">
     <!-- Names the other language, in that language. -->
-    <button type="button" class="link" id="language-toggle" lang="ja" data-ja="English">日本語</button>
+    <button type="button" class="quiet" id="language-toggle" lang="ja" data-ja="English">日本語</button>
     <a class="button secondary" href="/app/" data-ja="ログイン">Sign in</a>
   </div>
 </header>
@@ -31,49 +32,73 @@
 <main>
   <section class="landing-hero">
     <div class="landing-pitch">
-      <h1 data-ja="ひとことで伝わる見出し。">A headline that says it in a breath.</h1>
-      <p class="landing-lead" data-ja="誰のためのアプリで、何がうれしいのか。二、三文でやさしく説明します。">Who it's for and what it makes better, in two or three plain sentences.</p>
+      <h1 data-ja="一日ひとつ、<br>意識して。">One thing a day,<br>on purpose.</h1>
+      <p class="landing-lead" data-ja="自動運転の毎日に、30分だけ自分で選んだ時間を。">Thirty minutes a day off autopilot.</p>
       <div class="landing-actions">
-        <a class="button" href="/app/" data-ja="はじめる">Get started</a>
+        <a class="primary" href="/app/" data-ja="はじめる">Get started</a>
         <a class="button secondary" href="/app/?demo" data-demo-hidden hidden data-ja="デモを試す">Try the demo</a>
-        <a class="button secondary" href="#how" data-ja="しくみを見る">See how it works</a>
       </div>
     </div>
 
-    <!-- A still of the app, drawn with the app's own styles. -->
-    <div class="landing-still card stack" aria-hidden="true">
-      <span class="eyebrow" data-ja="メモ">Notes</span>
-      <span class="still-row" data-ja="牛乳とパンを買う">Buy milk and bread</span>
-      <span class="still-row" data-ja="金曜日に歯医者を予約">Book the dentist for Friday</span>
-      <span class="still-row" data-ja="アイデア: 週ごとのまとめメール">Idea: a weekly summary email</span>
+    <!-- A still of the app: the day, chosen, under the days before it. -->
+    <div class="still" aria-hidden="true">
+      <div class="still-paper">
+        <span class="eyebrow" data-ja="12月6日 日曜日">Sunday, December 6</span>
+        <ol class="recent still-recent">
+          <li class="row-day"><span class="row-date" data-ja="3 木">Thu 3</span><div class="row-body"><span class="row-target" data-ja="スマホなしで散歩">Walk, no phone</span><p class="words" data-ja="川まで歩いた。水の音が思っていたより大きかった。">Walked to the river. The water was louder than I remembered.</p></div></li>
+          <li class="row-day row-gap"><span class="row-date" data-ja="4 金">Fri 4</span><span class="gap-dots"><span class="gap-dot"></span></span></li>
+          <li class="row-day"><span class="row-date" data-ja="5 土">Sat 5</span><div class="row-body"><span class="row-target" data-ja="スケッチ">Sketch</span><p class="words" data-ja="ベランダの植物を描いた。2年ぶりの絵。下手だけど、自分のもの。">Sketched the balcony plants. First drawing in two years. Bad, but mine.</p></div></li>
+        </ol>
+        <span class="eyebrow" data-ja="今日、意識してやること">Today, on purpose</span>
+        <span class="display" data-ja="ロラに電話する">Call Lola</span>
+        <span class="when-line"><span data-ja="仕事のあと · 18:00">After work · 6:00 pm</span><span class="faint">  ·  </span><span class="ember-text" data-ja="あと9時間55分">In 9 h 55 min</span></span>
+        <span class="primary split"><span data-ja="はじめる">Begin</span><span class="trailing" data-ja="30分">30 min</span></span>
+      </div>
+      <div class="still-dark dark">
+        <span class="eyebrow faint" data-ja="ロラに電話する">Call Lola</span>
+        <span class="timer">24:10</span>
+        <div class="hairline"><div class="hairline-fill still-fill"></div></div>
+        <span class="meta-row"><span class="meta" data-ja="残り">left</span><span class="meta" data-ja="30分">30 min</span></span>
+      </div>
     </div>
   </section>
 
   <section class="landing-section" id="how" aria-labelledby="how-title">
-    <div class="landing-head reveal">
-      <span class="eyebrow" data-ja="しくみ">How it works</span>
-      <h2 id="how-title" data-ja="三つの理由">Three reasons to use it</h2>
+    <h2 id="how-title" class="reveal" data-ja="しくみ">How it works</h2>
+    <ol class="landing-steps">
+      <li class="reveal">
+        <span class="step-number">1</span>
+        <h3 data-ja="ひとつ決める">Choose one thing</h3>
+        <p class="muted" data-ja="小さくていい。">Small is fine.</p>
+      </li>
+      <li class="reveal">
+        <span class="step-number">2</span>
+        <h3 data-ja="30分をあてる">Give it thirty minutes</h3>
+        <p class="muted" data-ja="時間を決めれば、その時に知らせます。">Pick a time, and it reminds you.</p>
+      </li>
+      <li class="reveal">
+        <span class="step-number">3</span>
+        <h3 data-ja="ひとこと残す">Keep one line</h3>
+        <p class="muted" data-ja="書かなくても数えます。">Optional. Skipping still counts.</p>
+      </li>
+    </ol>
+  </section>
+
+  <section class="landing-section landing-calm" aria-labelledby="calm-title">
+    <div class="reveal">
+      <h2 id="calm-title" data-ja="連続記録も、リングも、<br>罪悪感もなし。">No streaks. No rings.<br>No guilt.</h2>
+      <p class="landing-lead" data-ja="できなかった日は点がひとつ。赤くはなりません。">A missed day is a dot, never red.</p>
     </div>
-    <ul class="landing-features">
-      <li class="card reveal">
-        <h3 data-ja="一つ目">The first</h3>
-        <p class="muted" data-ja="いちばん大切なこと。">The most important thing it does.</p>
-      </li>
-      <li class="card reveal">
-        <h3 data-ja="二つ目">The second</h3>
-        <p class="muted" data-ja="次に大切なこと。">The next thing people love about it.</p>
-      </li>
-      <li class="card reveal">
-        <h3 data-ja="三つ目">The third</h3>
-        <p class="muted" data-ja="安心できる理由。">Why it's safe to rely on.</p>
-      </li>
-    </ul>
+    <div class="still-month reveal" aria-hidden="true">
+      <span class="month-name" data-ja="11月">November</span>
+      <span class="month-count" data-ja="29日のうち22日、意識して過ごしました">22 of 29 days on purpose</span>
+      <div class="bars" id="still-bars"></div>
+    </div>
   </section>
 
   <section class="landing-close reveal">
-    <h2 data-ja="さっそく始めましょう。">Start in a minute.</h2>
-    <p class="muted" data-ja="無料で、すぐに使えます。">Free, and ready when you are.</p>
-    <div class="landing-actions"><a class="button" href="/app/" data-ja="はじめる">Get started</a></div>
+    <h2 data-ja="今日から、はじめましょう。">Start with today.</h2>
+    <div class="landing-actions"><a class="primary" href="/app/" data-ja="はじめる">Get started</a></div>
   </section>
 </main>
 </body>

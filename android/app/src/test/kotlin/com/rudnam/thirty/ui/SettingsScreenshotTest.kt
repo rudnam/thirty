@@ -7,6 +7,7 @@ import com.rudnam.thirty.core.datastore.Appearance
 import com.rudnam.thirty.core.designsystem.component.Page
 import com.rudnam.thirty.core.designsystem.theme.ThirtyTheme
 import com.rudnam.thirty.core.model.Me
+import com.rudnam.thirty.core.model.Moment
 import com.rudnam.thirty.ui.settings.SettingsActions
 import com.rudnam.thirty.ui.settings.SettingsScreen
 import com.rudnam.thirty.ui.settings.SettingsUiState
@@ -16,6 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.LocalTime
 
 /** The settings page at phone size, into build/outputs/roborazzi. */
 @RunWith(RobolectricTestRunner::class)
@@ -27,6 +29,7 @@ class SettingsScreenshotTest {
 
     private val actions = object : SettingsActions {
         override fun setAppearance(appearance: Appearance) {}
+        override fun setMoment(moment: Moment, time: LocalTime) {}
         override fun signOut() {}
         override fun askToDelete() {}
         override fun cancelDelete() {}
@@ -35,10 +38,12 @@ class SettingsScreenshotTest {
 
     private val ada = SettingsUiState(me = Me("ada@example.com"))
 
-    private fun shot(name: String, state: SettingsUiState, dark: Boolean = false) {
+    private fun shot(name: String, state: SettingsUiState, dark: Boolean = false, exactAlarms: Boolean = true) {
         compose.setContent {
             ThirtyTheme(darkTheme = dark) {
-                Page { SettingsScreen(state, actions, onBack = {}, onLeaveDemo = {}, onLanguage = {}, version = "1.0.12") }
+                Page {
+                    SettingsScreen(state, actions, onBack = {}, onLeaveDemo = {}, onLanguage = {}, onExactAlarms = if (exactAlarms) null else ({}), version = "1.0.12")
+                }
             }
         }
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/settings-$name.png")
@@ -53,6 +58,10 @@ class SettingsScreenshotTest {
     @Test
     @Config(qualifiers = "ja-w411dp-h891dp-xxhdpi")
     fun japanese() = shot("ja", ada)
+
+    /** Android 14 left alarms on the minute off: the page offers to allow them. */
+    @Test
+    fun exactAlarmsOff() = shot("alarms-off", ada, exactAlarms = false)
 
     @Test
     fun demo() = shot("demo", SettingsUiState(me = Me("demo@example.com", demo = true)))

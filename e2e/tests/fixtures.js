@@ -39,8 +39,31 @@ async function signUp(page) {
   // Open the emailed link, so screens look as they do for a settled account.
   await page.request.get(await confirmationLink(page.request, email));
   await page.goto('/app/');
-  await base.expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await base.expect(page.getByRole('link', { name: 'Settings' })).toBeVisible();
   return email;
+}
+
+/** The sample's moment: Sunday 6 December 2026, 08:05 (tests that use it run in UTC). */
+const TODAY = '2026-12-06';
+const MORNING = new Date(`${TODAY}T08:05:00Z`);
+
+/**
+ * Stops the page's clock at the sample's morning: time moves only when a
+ * test moves it (page.clock.fastForward), so the timer reads the same every
+ * run. Call before the page loads.
+ */
+async function pinClock(page, at = MORNING) {
+  await page.clock.install({ time: at });
+  await page.clock.pauseAt(at);
+}
+
+/** Puts the sample days (sample.js) before today in the signed-in account, through the API. */
+async function seedDays(page, lang = 'en', today = TODAY) {
+  const { sampleDays } = require('./sample');
+  for (const day of sampleDays(today, lang)) {
+    const res = await page.request.put(`/api/days/${day.date}`, { data: day });
+    base.expect(res.status(), await res.text()).toBe(200);
+  }
 }
 
 const MAIL_API = process.env.MAIL_API || 'http://mail:8025'; // the mail catcher in e2e/compose.yml
@@ -72,4 +95,4 @@ function resetLink(request, to) {
   return emailedLink(request, to, /https?:\/\/\S+\/app\/#\/reset\?token=[\w-]+/);
 }
 
-module.exports = { test, expect: base.expect, signUp, uniqueEmail, PASSWORD, confirmationLink, resetLink };
+module.exports = { test, expect: base.expect, signUp, uniqueEmail, PASSWORD, confirmationLink, resetLink, pinClock, seedDays, TODAY };

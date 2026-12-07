@@ -17,59 +17,75 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.rudnam.thirty.core.designsystem.R
 
 /**
- * The website's design tokens (the top of web/src/styles.css), light and
- * dark, so the app and the website look the same; ThemeTest keeps them so.
- * Material 3's roles are filled from these, so its components match.
- * Restyle the app by changing them in both places.
+ * Ink on paper, and one warm accent, ember, that means "now": the running
+ * time, the field being written, today. Nothing else is coloured. The same
+ * tokens belong in the website's styles (web/src/styles.css); ThemeTest
+ * keeps the pairs readable.
  */
 @Immutable
 data class ThirtyColors(
     val isDark: Boolean,
+    /** Paper. */
     val bg: Color,
+    /** A sheet a little lighter than the paper: chips, cards. */
     val surface: Color,
+    /** Ink. */
     val text: Color,
+    /** Second ink: labels, help. */
     val muted: Color,
+    /** Third ink: dates, dots, what's only there if you look. */
+    val faint: Color,
+    /** Hairlines. */
     val border: Color,
-    /** The main action and links. */
+    /** The main action: an ink pill. */
     val accent: Color,
     val accentText: Color,
+    /** The warm accent, for "now". */
+    val ember: Color,
+    /** Deleting an account, and nothing else. Never a day. */
     val danger: Color,
 ) {
-    /** A soft wash of the accent: what's picked, a notice. */
-    val highlight: Color get() = accent.copy(alpha = if (isDark) 0.18f else 0.10f)
+    /** A soft wash of ink: what's picked, a notice. */
+    val highlight: Color get() = text.copy(alpha = if (isDark) 0.08f else 0.05f)
 
-    /** A step below the surface: fields, quiet buttons. */
-    val sunken: Color get() = text.copy(alpha = 0.06f)
+    /** A step below the paper: fields, quiet buttons. */
+    val sunken: Color get() = text.copy(alpha = if (isDark) 0.07f else 0.05f)
 }
 
 val LightThirtyColors = ThirtyColors(
     isDark = false,
-    bg = Color(0xFFF7F6F2),
+    bg = Color(0xFFF4F4F2),
     surface = Color(0xFFFFFFFF),
-    text = Color(0xFF1D1F1E),
-    muted = Color(0xFF66706B),
-    border = Color(0xFFDEDCD4),
-    accent = Color(0xFF2F5D50),
-    accentText = Color(0xFFFFFFFF),
+    text = Color(0xFF111111),
+    muted = Color(0xFF5E5E5B),
+    faint = Color(0xFF8E8E8A),
+    border = Color(0xFFE1E1DC),
+    accent = Color(0xFF111111),
+    accentText = Color(0xFFF4F4F2),
+    ember = Color(0xFFE2401A),
     danger = Color(0xFFB3261E),
 )
 
 val DarkThirtyColors = ThirtyColors(
     isDark = true,
-    bg = Color(0xFF141716),
-    surface = Color(0xFF1D2120),
-    text = Color(0xFFE8EBE9),
-    muted = Color(0xFF9AA5A0),
-    border = Color(0xFF2F3533),
-    accent = Color(0xFF7CC0A8),
-    accentText = Color(0xFF0D1A15),
+    bg = Color(0xFF0B0B0C),
+    surface = Color(0xFF18181A),
+    text = Color(0xFFF3F3F1),
+    muted = Color(0xFFA4A4A0),
+    faint = Color(0xFF6E6E72),
+    border = Color(0xFF262628),
+    accent = Color(0xFFF3F3F1),
+    accentText = Color(0xFF0B0B0C),
+    ember = Color(0xFFFF5A33),
     danger = Color(0xFFF2B8B5),
 )
 
@@ -83,7 +99,9 @@ private fun ThirtyColors.asColorScheme(): ColorScheme {
         primaryContainer = highlight,
         onPrimaryContainer = text,
         secondary = muted,
-        onSecondary = surface,
+        onSecondary = bg,
+        tertiary = ember,
+        onTertiary = Color.White,
         background = bg,
         onBackground = text,
         surface = bg,
@@ -107,38 +125,64 @@ private fun ThirtyColors.asColorScheme(): ColorScheme {
     )
 }
 
-/** Inter (converted by android/fonts.py). It has Latin only: Japanese falls back to the phone's own font. */
-val Inter = FontFamily(
-    Font(R.font.inter_regular, FontWeight.Normal),
-    Font(R.font.inter_medium, FontWeight.Medium),
-    Font(R.font.inter_semibold, FontWeight.SemiBold),
+/** Inter Tight, for everything the app says. Latin only: Japanese comes from the phone's own font. */
+val InterTight = FontFamily(
+    Font(R.font.inter_tight_200, FontWeight.ExtraLight),
+    Font(R.font.inter_tight_300, FontWeight.Light),
+    Font(R.font.inter_tight_400, FontWeight.Normal),
+    Font(R.font.inter_tight_500, FontWeight.Medium),
+    Font(R.font.inter_tight_600, FontWeight.SemiBold),
 )
 
-private val base = TextStyle(fontFamily = Inter, letterSpacing = (-0.005).em)
+/** Newsreader, a reading serif, for the user's own words: the lines in the thread. */
+val Newsreader = FontFamily(
+    Font(R.font.newsreader_regular, FontWeight.Normal),
+    Font(R.font.newsreader_italic, FontWeight.Normal, FontStyle.Italic),
+)
 
-/** Material 3's type scale in Inter: semibold headings with tight tracking, 15sp text. */
+private val trim = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)
+private val base = TextStyle(fontFamily = InterTight, letterSpacing = 0.em, lineHeightStyle = trim)
+
+/** The app's own type roles, beyond Material's scale. */
+object ThirtyType {
+    /** The one thing, large: "Call Lola". */
+    val display = base.copy(fontSize = 34.sp, lineHeight = 38.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.03).em)
+
+    /** The time while a session runs: thin, wide, tabular. */
+    val timer = base.copy(fontSize = 96.sp, lineHeight = 96.sp, fontWeight = FontWeight.ExtraLight, letterSpacing = (-0.045).em, fontFeatureSettings = "tnum")
+
+    /** A small label above what it names: "Today", "Again". */
+    val eyebrow = base.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.005.em)
+
+    /** Dates in the thread, times beside the hairline. */
+    val meta = base.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum")
+
+    /** The user's own words. */
+    val words = TextStyle(fontFamily = Newsreader, fontSize = 18.sp, lineHeight = 25.sp, letterSpacing = (-0.005).em, lineHeightStyle = trim)
+}
+
+/** Material's scale in Inter Tight: medium weights, tight tracking for the large sizes. */
 val ThirtyTypography = Typography(
-    displaySmall = base.copy(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.03).em),
-    headlineMedium = base.copy(fontSize = 26.sp, lineHeight = 32.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.025).em),
-    headlineSmall = base.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em),
-    titleLarge = base.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em),
-    titleMedium = base.copy(fontSize = 16.sp, lineHeight = 22.sp, fontWeight = FontWeight.SemiBold),
-    titleSmall = base.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
-    bodyLarge = base.copy(fontSize = 16.sp, lineHeight = 23.sp),
+    displaySmall = ThirtyType.display,
+    headlineMedium = base.copy(fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.03).em),
+    headlineSmall = base.copy(fontSize = 22.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.02).em),
+    titleLarge = base.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.015).em),
+    titleMedium = base.copy(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.01).em),
+    titleSmall = base.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    bodyLarge = base.copy(fontSize = 17.sp, lineHeight = 24.sp),
     bodyMedium = base.copy(fontSize = 15.sp, lineHeight = 21.sp),
     bodySmall = base.copy(fontSize = 13.sp, lineHeight = 18.sp),
-    labelLarge = base.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+    labelLarge = base.copy(fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
     labelMedium = base.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
     labelSmall = base.copy(fontSize = 11.sp, lineHeight = 16.sp, fontWeight = FontWeight.Medium),
 )
 
-/** The website's radius (--radius: 10px) for fields, buttons and cards. */
 private val ThirtyShapes = Shapes(
-    extraSmall = RoundedCornerShape(6.dp),
-    small = RoundedCornerShape(10.dp),
-    medium = RoundedCornerShape(10.dp),
-    large = RoundedCornerShape(14.dp),
-    extraLarge = RoundedCornerShape(24.dp),
+    extraSmall = RoundedCornerShape(8.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
 )
 
 /** The app's theme. [darkTheme] follows Settings › Appearance; by default, the phone. No dynamic colour: the app has its own. */

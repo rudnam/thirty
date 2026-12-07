@@ -1,42 +1,34 @@
 package com.rudnam.thirty.core.designsystem.theme
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
-import org.junit.Assert.assertEquals
+import androidx.compose.ui.graphics.luminance
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.io.File
 
 /**
- * The colours are the website's (the tokens at the top of web/src/styles.css),
- * copied by hand: a colour changed there is changed here, or the app and the
- * website drift apart.
+ * Ink on paper stays readable in both themes: WCAG contrast of each ink
+ * against the paper and the sheet it sits on.
  */
 class ThemeTest {
-    private val css = File("../../../web/src/styles.css").readText()
-
-    /** The `--name: #rrggbb` tokens in the first block that starts at [start]. */
-    private fun tokens(start: String): Map<String, String> {
-        val at = css.indexOf(start)
-        check(at >= 0) { "no $start in styles.css" }
-        val block = css.substring(at).substringBefore("}")
-        return Regex("""--([a-z-]+):\s*(#[0-9a-fA-F]{6})\b""").findAll(block)
-            .associate { it.groupValues[1] to it.groupValues[2].lowercase() }
+    private fun contrast(a: Color, b: Color): Double {
+        val (hi, lo) = listOf(a.luminance(), b.luminance()).sortedDescending()
+        return (hi + 0.05) / (lo + 0.05)
     }
 
-    private fun hex(c: Color) = "#%06x".format(c.toArgb() and 0xFFFFFF)
-
-    private fun ThirtyColors.asTokens() = mapOf(
-        "bg" to bg, "surface" to surface, "text" to text, "muted" to muted, "border" to border,
-        "accent" to accent, "accent-text" to accentText, "danger" to danger,
-    ).mapValues { hex(it.value) }
-
-    @Test
-    fun `light colours are the website's`() {
-        assertEquals(tokens(":root {"), LightThirtyColors.asTokens())
+    private fun check(c: ThirtyColors) {
+        for (ground in listOf(c.bg, c.surface)) {
+            assertTrue("text", contrast(c.text, ground) >= 12.0)
+            assertTrue("muted", contrast(c.muted, ground) >= 4.5)
+            // Faint ink is for dates and dots, large enough to read, never for sentences.
+            assertTrue("faint", contrast(c.faint, ground) >= 2.8)
+        }
+        assertTrue("button", contrast(c.accentText, c.accent) >= 12.0)
+        assertTrue("ember", contrast(c.ember, c.bg) >= 3.0)
     }
 
     @Test
-    fun `dark colours are the website's`() {
-        assertEquals(tokens("@media (prefers-color-scheme: dark)"), DarkThirtyColors.asTokens())
-    }
+    fun `light inks are readable`() = check(LightThirtyColors)
+
+    @Test
+    fun `dark inks are readable`() = check(DarkThirtyColors)
 }

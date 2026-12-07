@@ -7,8 +7,10 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/rudnam/thirty/internal/config"
+	"github.com/rudnam/thirty/internal/days"
 	"github.com/rudnam/thirty/internal/mailer"
 )
 
@@ -127,8 +129,8 @@ func TestDeleteAccount(t *testing.T) {
 	ts := newTestServer(t)
 	c := newClient(t, ts)
 	c.signup("ada@example.com")
-	if code := c.do("POST", "/api/notes", map[string]string{"body": "Bank PIN hint"}, nil); code != 201 {
-		t.Fatalf("create note: %d", code)
+	if code := c.do("PUT", "/api/days/2026-12-06", day("Call Lola", time.Now()), nil); code != 200 {
+		t.Fatalf("put a day: %d", code)
 	}
 	other := newClient(t, ts)
 	other.signup("bob@example.com")
@@ -147,9 +149,9 @@ func TestDeleteAccount(t *testing.T) {
 	}
 	// The address is free again, and the new account starts empty.
 	c.signup("ada@example.com")
-	var notes []struct{ Body string }
-	if c.do("GET", "/api/notes", nil, &notes); len(notes) != 0 {
-		t.Errorf("the deleted account's data is still there: %+v", notes)
+	var page days.Page
+	if c.do("GET", "/api/days", nil, &page); len(page.Days) != 0 {
+		t.Errorf("the deleted account's data is still there: %+v", page.Days)
 	}
 	// Nobody else is affected.
 	if code := other.do("GET", "/api/me", nil, nil); code != 200 {

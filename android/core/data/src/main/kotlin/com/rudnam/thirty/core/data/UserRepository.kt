@@ -7,7 +7,7 @@ import androidx.core.content.pm.PackageInfoCompat
 import com.rudnam.thirty.core.common.ThirtyDispatchers
 import com.rudnam.thirty.core.common.ApplicationScope
 import com.rudnam.thirty.core.common.Dispatcher
-import com.rudnam.thirty.core.database.NotesDao
+import com.rudnam.thirty.core.database.DaysDao
 import com.rudnam.thirty.core.datastore.SessionStore
 import com.rudnam.thirty.core.datastore.UserPreferencesRepository
 import com.rudnam.thirty.core.model.AppUpdate
@@ -51,7 +51,8 @@ internal class ServerUserRepository @Inject constructor(
     private val network: ThirtyNetwork,
     private val session: SessionStore,
     private val preferences: UserPreferencesRepository,
-    private val notes: NotesDao,
+    private val days: DaysDao,
+    private val effects: DayEffects,
     @ApplicationScope private val scope: CoroutineScope,
     @Dispatcher(ThirtyDispatchers.IO) private val io: CoroutineDispatcher,
 ) : UserRepository {
@@ -82,8 +83,10 @@ internal class ServerUserRepository @Inject constructor(
 
     /** What one person saw isn't the next one's (also when the server ends the session). */
     private suspend fun forget() = withContext(io) {
-        notes.clear()
+        days.clear()
         preferences.setMe(null)
+        // No reminder or session of theirs is left on the phone.
+        effects.update(emptyList())
     }
 }
 

@@ -85,7 +85,8 @@ dependencies {
     implementation(project(":core:designsystem"))
     implementation(project(":core:ui"))
     implementation(project(":feature:signin"))
-    implementation(project(":feature:notes"))
+    implementation(project(":feature:today"))
+    implementation(project(":feature:thread"))
 
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
