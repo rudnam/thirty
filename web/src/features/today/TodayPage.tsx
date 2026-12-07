@@ -13,6 +13,7 @@ import {
   recentTargets, remaining, SESSION_MS, settled, thread, whenTime, type Moments, type When,
 } from './model';
 import { act, settleDays, sync, useDays, type Problem } from './store';
+import { notifyTimeUp, playTimeUpChime } from './chime';
 import { clock, clockTime, clockUp, inDuration, longDate, momentName, whenText } from './text';
 
 /** The time now, ticking every `every` ms. */
@@ -50,6 +51,17 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
   useEffect(() => {
     if (found && day !== found) settleDays(now);
   }, [found, day, now]);
+
+  // Chime softly once when a running session transitions to timeup.
+  const prevStatus = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const status = day?.status;
+    if (prevStatus.current === 'running' && status === 'timeup' && day) {
+      playTimeUpChime();
+      notifyTimeUp(day.target, t('Thirty minutes. Finish here, or keep going.'));
+    }
+    prevStatus.current = status;
+  }, [day]);
 
   let screen: Screen;
   if (!loaded) screen = 'loading';
@@ -254,7 +266,7 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
   }
   return (
     <Frame bar={changing ? <BackBar today={today} onBack={props.back} close /> : <DateBar today={today} />}>
-      <form className="moment" onSubmit={submit}>
+      <form key="what" className="moment" onSubmit={submit}>
         {banners}
         <div className="moment-top" />
         <p className="eyebrow">{greeting}</p>
@@ -272,6 +284,11 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
           autoFocus={!again.length}
           onChange={(e) => props.setDraft(e.target.value)}
         />
+        {draft.length > 110 && (
+          <p className="char-count" aria-live="polite">
+            {draft.length} / {MAX_TARGET_LENGTH}
+          </p>
+        )}
         {again.length > 0 && (
           <section className="again" aria-labelledby="again-label">
             <p className="eyebrow" id="again-label">
@@ -303,9 +320,16 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
   const picked = draftAt && !MOMENTS.includes(draftAt as never) ? draftAt : null;
   const [time, setTime] = useState(picked ?? '19:30');
   const label = whenText(draftAt, moments);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !picking) props.back();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picking, props]);
   return (
     <Frame bar={<BackBar today={today} onBack={props.back} />}>
-      <div className="moment">
+      <div key="when" className="moment">
         <div className="moment-top" />
         <p className="eyebrow">{draft.trim()}</p>
         <h1 className="display">{t('When?')}</h1>
@@ -357,7 +381,7 @@ function Chosen({
   const at = time ? atTime(day.date, time) : null;
   return (
     <Frame bar={<DateBar today={today} />}>
-      <div className="moment">
+      <div key="chosen" className="moment">
         {banners}
         <div className="recent-area">
           <RecentThread recent={recent} />
@@ -425,6 +449,51 @@ function Session({ day, today, now }: { day: Day; today: string; now: number }) 
   }, [running, timer, day.target]);
   useEffect(() => () => void (document.title = title.current), []);
 
+  // Keep the screen awake while the half hour runs.
+  useEffect(() => {
+    if (!running || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      navigator.wakeLock
+        .request('screen')
+        .then((s) => {
+          if (cancelled) void s.release().catch(() => {});
+          else lock = s;
+        })
+        .catch(() => {});
+    };
+    acquire();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') acquire();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVis);
+      void lock?.release().catch(() => {});
+    };
+  }, [running]);
+
+  // Space toggles pause / resume when focus isn't on a button or field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
+      if (running) {
+        e.preventDefault();
+        act({ type: 'pause', date });
+      } else if (paused) {
+        e.preventDefault();
+        act({ type: 'start', date });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [running, paused, date]);
+
   let main: { label: string; run: () => void };
   let quiet: { label: string; run: () => void }[];
   const start = () => act({ type: 'start', date });
@@ -445,7 +514,7 @@ function Session({ day, today, now }: { day: Day; today: string; now: number }) 
 
   return (
     <Frame bar={<div className="bar" />} className="dark session">
-      <div className="moment">
+      <div key="session" className="moment">
         <div className="moment-top session-top" />
         <p className="eyebrow faint">{day.date !== today ? t('{target}, from yesterday', { target: day.target }) : day.target}</p>
         <p className={paused ? 'timer dim' : 'timer'} role="timer" aria-live="off">
@@ -453,7 +522,8 @@ function Session({ day, today, now }: { day: Day; today: string; now: number }) 
         </p>
         <Hairline fraction={up || past ? 1 : left / SESSION_MS} paused={paused} />
         <div className="meta-row">
-          <span className={up ? 'meta ember-text' : 'meta'}>
+          <span className={up ? 'meta ember-text with-dot' : 'meta'}>
+            {up && <EmberDot live />}
             {up ? t('Thirty minutes') : paused ? t('paused') : past ? t('past thirty') : t('left')}
           </span>
           <span className="meta">{up ? t('keep going if you like') : t('30 min')}</span>
@@ -480,9 +550,18 @@ function Line({
   day: Day; today: string; draft: string; editing: boolean;
   setDraft: (s: string) => void; keep: () => void; skip: () => void;
 }) {
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') skip();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing, skip]);
   return (
     <Frame bar={<BackBar today={today} onBack={skip} close />}>
       <form
+        key="line"
         className="moment"
         onSubmit={(e) => {
           e.preventDefault();
@@ -514,6 +593,11 @@ function Line({
             }
           }}
         />
+        {draft.length > 220 && (
+          <p className="char-count" aria-live="polite">
+            {draft.length} / {MAX_LINE_LENGTH}
+          </p>
+        )}
         <p className="hint">{t('Optional. Skipping still counts.')}</p>
         <div className="moment-bottom" />
         <Primary type="submit" disabled={!draft.trim()}>
@@ -534,7 +618,7 @@ function Finished({
 }) {
   return (
     <Frame bar={<DateBar today={today} />}>
-      <div className="moment">
+      <div key="finished" className="moment">
         <div className="recent-area">
           <RecentThread recent={recent} />
         </div>
@@ -564,7 +648,7 @@ function Finished({
 function Moved({ day, today }: { day: Day; today: string }) {
   return (
     <Frame bar={<DateBar today={today} />}>
-      <div className="moment moved">
+      <div key="moved" className="moment moved">
         <div className="moment-top" />
         <p className="eyebrow">{t('Today, on purpose')}</p>
         <h1 className="display faint">{day.target}</h1>

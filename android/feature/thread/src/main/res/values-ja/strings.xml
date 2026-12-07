@@ -8,4 +8,8 @@
     <string name="bars_said">ひと月の毎日を、かけた時間の長さの棒で表しています</string>
     <string name="empty_title">これまでの記録は、今日からはじまります。</string>
     <string name="empty_body">意識してひとつやった日ごとに、ここに一行ずつ残ります。</string>
+    <string name="edit_line_title">%1$sのひとこと</string>
+    <string name="edit_line_placeholder">やったこと、気づいたこと。</string>
+    <string name="keep_it">残す</string>
+    <string name="cancel">キャンセル</string>
 </resources>

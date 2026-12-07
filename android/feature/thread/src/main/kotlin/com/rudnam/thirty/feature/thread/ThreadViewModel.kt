@@ -3,6 +3,7 @@ package com.rudnam.thirty.feature.thread
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rudnam.thirty.core.data.DaysRepository
+import com.rudnam.thirty.core.model.DayAction
 import com.rudnam.thirty.core.model.ThreadMonth
 import com.rudnam.thirty.core.model.thread
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -41,5 +42,9 @@ class ThreadViewModel @Inject constructor(
             days.refresh()
             fetched.value = true
         }
+    }
+
+    fun saveLine(date: LocalDate, line: String) {
+        viewModelScope.launch { days.act(DayAction.WriteLine(date, line)) }
     }
 }

@@ -25,6 +25,7 @@ import com.rudnam.thirty.core.model.Moments
 import com.rudnam.thirty.core.model.Status
 import com.rudnam.thirty.core.model.When
 import com.rudnam.thirty.core.model.current
+import com.rudnam.thirty.widget.WidgetUpdater
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.first
 import java.time.Clock
@@ -45,9 +46,11 @@ class SystemEffects @Inject constructor(
     @ApplicationContext private val context: Context,
     private val preferences: UserPreferencesRepository,
     private val clock: Clock,
+    private val widgets: WidgetUpdater,
 ) : DayEffects {
     override suspend fun update(days: List<Day>, timedUp: List<Day>) {
         channels()
+        widgets.updateAll(days)
         val now = clock.instant()
         val today = LocalDate.now(clock)
         val day = current(days.associateBy { it.date }, today)

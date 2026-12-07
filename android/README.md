@@ -95,7 +95,7 @@ One activity, Compose screens with a ViewModel each, data flowing one way, an of
 
 | Module | What it is |
 |---|---|
-| `app` | The activity, navigation (`ThirtyApp`), the update notice, settings (the day's moments, appearance, account), `ThirtyApplication`, and `system/`: the time-up alarm, the reminder at the chosen time, the session notification with its buttons, and setting alarms again after a restart (`SystemEffects`, the receivers). |
+| `app` | The activity, navigation (`ThirtyApp`), the update notice, settings (the day's moments, appearance, account, widget pinning), `ThirtyApplication`, `widget/` (home screen widgets for Today and The thread), and `system/`: the time-up alarm, the reminder at the chosen time, the session notification with its buttons, and setting alarms again after a restart (`SystemEffects`, the receivers). |
 | `feature/signin` | Signing in: email and password, creating an account, Google in a Custom Tab, and the demo. |
 | `feature/today` | The day: choosing one thing (with one tap on past ones) and when, the thirty minutes (start, pause, time up, keep going, done, move to tomorrow), one line after, and the calm finished day. |
 | `feature/thread` | The thread: every day so far, month by month, like a diary; a gap is a dot. |

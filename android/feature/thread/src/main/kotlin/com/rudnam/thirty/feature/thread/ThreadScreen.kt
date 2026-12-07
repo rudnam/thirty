@@ -1,7 +1,11 @@
 package com.rudnam.thirty.feature.thread
 
+import androidx.compose.animation.core.EaseOut
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,13 +25,20 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -41,12 +52,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudnam.thirty.core.designsystem.component.EmptyState
+import com.rudnam.thirty.core.designsystem.component.LinkButton
+import com.rudnam.thirty.core.designsystem.component.PrimaryButton
 import com.rudnam.thirty.core.designsystem.component.Skeleton
 import com.rudnam.thirty.core.designsystem.icon.LineIcon
 import com.rudnam.thirty.core.designsystem.icon.ThirtyIcons
 import com.rudnam.thirty.core.designsystem.theme.ThirtyTheme
 import com.rudnam.thirty.core.designsystem.theme.ThirtyType
+import com.rudnam.thirty.core.model.Day
 import com.rudnam.thirty.core.model.Entry
+import com.rudnam.thirty.core.model.MAX_LINE_LENGTH
 import com.rudnam.thirty.core.model.Mark
 import com.rudnam.thirty.core.model.ThreadMonth
 import com.rudnam.thirty.core.ui.DayText
@@ -55,11 +70,12 @@ import com.rudnam.thirty.core.ui.LivedRow
 import com.rudnam.thirty.core.ui.ThreadDateWidth
 import com.rudnam.thirty.core.ui.currentLocale
 import com.rudnam.thirty.core.ui.minutesText
+import java.time.LocalDate
 
 @Composable
 internal fun ThreadDestination(onBack: () -> Unit, viewModel: ThreadViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ThreadScreen(state, onBack)
+    ThreadScreen(state, onBack, onSaveLine = viewModel::saveLine)
 }
 
 /**
@@ -68,9 +84,10 @@ internal fun ThreadDestination(onBack: () -> Unit, viewModel: ThreadViewModel = 
  * day, what it was and its line. A day not done is a dot.
  */
 @Composable
-fun ThreadScreen(state: ThreadUiState, onBack: () -> Unit) {
+fun ThreadScreen(state: ThreadUiState, onBack: () -> Unit, onSaveLine: (LocalDate, String) -> Unit = { _, _ -> }) {
     val colors = ThirtyTheme.colors
     val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
+    var editingDay by remember { mutableStateOf<Day?>(null) }
     CompositionLocalProvider(LocalContentColor provides colors.text) {
         Column(
             Modifier
@@ -104,7 +121,11 @@ fun ThreadScreen(state: ThreadUiState, onBack: () -> Unit) {
                         }) { entry ->
                             val spacing = Modifier.padding(top = if (entry is Entry.Gap) 18.dp else 22.dp)
                             when (entry) {
-                                is Entry.Lived -> LivedRow(entry.day, spacing, detail = if (entry.day.elapsedMs > 31 * 60_000L) minutesText(entry.day.elapsedMs / 60_000) else null)
+                                is Entry.Lived -> LivedRow(
+                                    entry.day,
+                                    spacing.clickable { editingDay = entry.day },
+                                    detail = if (entry.day.elapsedMs > 31 * 60_000L) minutesText(entry.day.elapsedMs / 60_000) else null,
+                                )
                                 is Entry.Today -> TodayRow(entry, spacing)
                                 is Entry.Gap -> GapRow(entry.from, entry.to, spacing)
                             }
@@ -114,6 +135,46 @@ fun ThreadScreen(state: ThreadUiState, onBack: () -> Unit) {
             }
         }
     }
+    editingDay?.let { day ->
+        EditLineDialog(
+            day = day,
+            onSave = { line ->
+                editingDay = null
+                onSaveLine(day.date, line)
+            },
+            onDismiss = { editingDay = null },
+        )
+    }
+}
+
+@Composable
+private fun EditLineDialog(day: Day, onSave: (String) -> Unit, onDismiss: () -> Unit) {
+    var draft by rememberSaveable(day.date) { mutableStateOf(day.line) }
+    val colors = ThirtyTheme.colors
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = colors.surface,
+        title = { Text(stringResource(R.string.edit_line_title, DayText.shortDate(day.date, currentLocale))) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(day.target, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = { draft = it.replace('\n', ' ').take(MAX_LINE_LENGTH) },
+                    placeholder = { Text(stringResource(R.string.edit_line_placeholder)) },
+                    textStyle = ThirtyType.words,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            PrimaryButton(stringResource(R.string.keep_it), { onSave(draft) })
+        },
+        dismissButton = {
+            LinkButton(stringResource(R.string.cancel), onDismiss, quiet = true)
+        },
+    )
 }
 
 @Composable
@@ -146,6 +207,9 @@ private fun MonthHead(month: ThreadMonth, thisYear: Int, modifier: Modifier = Mo
 private fun Bars(marks: List<Mark>) {
     val colors = ThirtyTheme.colors
     val said = stringResource(R.string.bars_said)
+    var grown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { grown = true }
+    val growth by animateFloatAsState(if (grown) 1f else 0.7f, tween(300, easing = EaseOut), label = "bars-grow")
     Canvas(Modifier.fillMaxWidth().height(36.dp).semantics { contentDescription = said }) {
         val slot = size.width / marks.size
         val w = 2.dp.toPx()
@@ -156,7 +220,7 @@ private fun Bars(marks: List<Mark>) {
             when (mark) {
                 is Mark.Done -> {
                     val f = 0.5f * (mark.minutes.coerceIn(5, 60) / 30f)
-                    val h = (size.height - w) * f.coerceAtMost(1f)
+                    val h = (size.height - w) * f.coerceAtMost(1f) * growth
                     drawLine(colors.text, Offset(x, base), Offset(x, base - h), w, StrokeCap.Round)
                 }
                 is Mark.Gap -> drawCircle(if (mark.isToday) colors.ember else colors.faint, dot, Offset(x, base))

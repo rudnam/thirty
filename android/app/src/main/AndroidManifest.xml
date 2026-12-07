@@ -54,6 +54,30 @@
             </intent-filter>
         </receiver>
 
+        <!-- Home screen widgets. -->
+        <receiver
+            android:name=".widget.TodayWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_today_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_info" />
+        </receiver>
+        <receiver
+            android:name=".widget.ThreadWidgetProvider"
+            android:exported="false"
+            android:label="@string/widget_thread_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_thread_info" />
+        </receiver>
+
         <!-- WorkManager starts from ThirtyApplication, with Hilt's worker factory. -->
         <provider
             android:name="androidx.startup.InitializationProvider"

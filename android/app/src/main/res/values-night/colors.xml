@@ -2,4 +2,15 @@
 <resources>
     <color name="bg">#0B0B0C</color>
     <color name="accent">#FF5A33</color>
+
+    <!-- Home screen widgets. -->
+    <color name="widget_bg">#0B0B0C</color>
+    <color name="widget_surface">#18181A</color>
+    <color name="widget_text">#F3F3F1</color>
+    <color name="widget_muted">#A4A4A0</color>
+    <color name="widget_faint">#6E6E72</color>
+    <color name="widget_border">#262628</color>
+    <color name="widget_ember">#FF5A33</color>
+    <color name="widget_accent">#F3F3F1</color>
+    <color name="widget_accent_text">#0B0B0C</color>
 </resources>

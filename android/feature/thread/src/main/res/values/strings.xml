@@ -9,4 +9,8 @@
     <string name="bars_said">Each day of the month as a bar, as tall as the time it took</string>
     <string name="empty_title">The thread starts today.</string>
     <string name="empty_body">Each day you do one thing on purpose leaves a line here, to read back later.</string>
+    <string name="edit_line_title">One line for %1$s</string>
+    <string name="edit_line_placeholder">What you did, or what you noticed.</string>
+    <string name="keep_it">Keep it</string>
+    <string name="cancel">Cancel</string>
 </resources>

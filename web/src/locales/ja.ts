@@ -87,6 +87,7 @@ export const ja = {
   paused: '一時停止中',
   'past thirty': '30分を超えて',
   'Thirty minutes': '30分たちました',
+  'Thirty minutes. Finish here, or keep going.': '30分たちました。ここで終えても、続けてもかまいません。',
   'keep going if you like': '続けてもかまいません',
   Pause: '一時停止',
   Resume: '再開',
@@ -124,6 +125,11 @@ export const ja = {
 
   // The thread (android/feature/thread)
   Today: '今日',
+  Search: '検索',
+  'Search the thread': 'これまでを検索',
+  'Nothing matches.': '一致する記録はありません。',
+  Edit: '編集',
+  'Edit line': 'ひとことを編集',
   'Each day of the month as a bar, as tall as the time it took': 'ひと月の毎日を、かけた時間の長さの棒で表しています',
   'The thread starts today.': 'これまでの記録は、今日からはじまります。',
   'Each day you do one thing on purpose leaves a line here, to read back later.': '意識してひとつやった日ごとに、ここに一行ずつ残ります。',

@@ -60,4 +60,26 @@
     <!-- Settings: the time-up alert. -->
     <string name="exact_alarms">Time-up alert on the minute</string>
     <string name="exact_alarms_off">Off: Android may hold the alert back a few minutes. Tap to allow.</string>
+
+    <!-- Home screen widgets. -->
+    <string name="widget_today_label">Today</string>
+    <string name="widget_today_description">Today’s one thing, and the thirty minutes for it.</string>
+    <string name="widget_thread_label">The thread</string>
+    <string name="widget_thread_description">This month’s days on purpose, as thin bars.</string>
+    <string name="widget_thread_bars_desc">Each day of the month as a bar, as tall as the time it took</string>
+    <string name="widget_unchosen_title">One thing today</string>
+    <string name="widget_choose">Choose</string>
+    <string name="widget_today_eyebrow">Today, on purpose</string>
+    <string name="widget_carried_eyebrow">Today, carried over from yesterday</string>
+    <string name="widget_session_left">left</string>
+    <string name="widget_session_past">past thirty</string>
+    <string name="widget_session_paused">paused</string>
+    <string name="widget_session_time_up">Thirty minutes</string>
+    <string name="widget_moved">Moved to tomorrow. That’s allowed.</string>
+    <string name="widget_done_minutes">%1$d min, on purpose</string>
+    <string name="widget_thread_empty">The thread starts today.</string>
+    <string name="widget_thread_count">%1$d of %2$d</string>
+    <string name="widgets_section">Widgets</string>
+    <string name="widgets_hint">Add Thirty to your home screen.</string>
+    <string name="widget_add">Add</string>
 </resources>
