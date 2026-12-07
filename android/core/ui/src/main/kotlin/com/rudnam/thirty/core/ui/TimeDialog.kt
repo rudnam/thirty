@@ -8,6 +8,7 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.rudnam.thirty.core.designsystem.component.LinkButton
+import com.rudnam.thirty.core.designsystem.component.PrimaryButton
 import com.rudnam.thirty.core.designsystem.theme.ThirtyTheme
 import java.time.LocalTime
 
@@ -25,17 +26,21 @@ fun TimeDialog(start: LocalTime, onPick: (LocalTime) -> Unit, onDismiss: () -> U
                 picker,
                 colors = TimePickerDefaults.colors(
                     clockDialColor = colors.sunken,
+                    clockDialSelectedContentColor = colors.accentText,
+                    clockDialUnselectedContentColor = colors.text,
                     selectorColor = colors.ember,
                     timeSelectorSelectedContainerColor = colors.sunken,
                     timeSelectorUnselectedContainerColor = colors.sunken,
                     timeSelectorSelectedContentColor = colors.text,
+                    timeSelectorUnselectedContentColor = colors.muted,
                     periodSelectorSelectedContainerColor = colors.text,
                     periodSelectorSelectedContentColor = colors.bg,
+                    periodSelectorUnselectedContentColor = colors.muted,
                     periodSelectorBorderColor = colors.border,
                 ),
             )
         },
-        confirmButton = { LinkButton(stringResource(R.string.time_ok), { onPick(LocalTime.of(picker.hour, picker.minute)) }) },
+        confirmButton = { PrimaryButton(stringResource(R.string.time_ok), { onPick(LocalTime.of(picker.hour, picker.minute)) }, height = 44) },
         dismissButton = { LinkButton(stringResource(R.string.time_cancel), onDismiss, quiet = true) },
     )
 }

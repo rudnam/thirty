@@ -5,19 +5,24 @@ import { languages, pickedLanguage, setLanguage, type Language } from '../langua
 export function LanguagePicker() {
   useLanguage();
   return (
-    <select
-      className="language"
-      aria-label={t('Language')}
-      value={pickedLanguage() ?? ''}
-      onChange={(e) => setLanguage((e.target.value || null) as Language | null)}
-    >
-      <option value="">{t('Auto')}</option>
-      {languages.map((l) => (
-        <option key={l.code} value={l.code} lang={l.code}>
-          {l.name}
-        </option>
-      ))}
-    </select>
+    <span className="select-wrap">
+      <select
+        className="language"
+        aria-label={t('Language')}
+        value={pickedLanguage() ?? ''}
+        onChange={(e) => setLanguage((e.target.value || null) as Language | null)}
+      >
+        <option value="">{t('Auto')}</option>
+        {languages.map((l) => (
+          <option key={l.code} value={l.code} lang={l.code}>
+            {l.name}
+          </option>
+        ))}
+      </select>
+      <svg className="select-chevron" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M4.5 6.5l3.5 3.5l3.5-3.5" />
+      </svg>
+    </span>
   );
 }
 
