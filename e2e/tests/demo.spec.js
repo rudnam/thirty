@@ -12,6 +12,7 @@ test('the introduction page opens a demo with sample data', async ({ page }) => 
 
   // It's a real account: today can be chosen.
   await page.getByRole('button', { name: 'Walk, no phone' }).click();
+  await page.getByRole('button', { name: 'Later today' }).click();
   await page.getByRole('button', { name: 'Any time today' }).click();
   await expect(page.getByRole('heading', { name: 'Walk, no phone' })).toBeVisible();
   await expect(page.getByRole('note')).toContainText('This is a demo with sample data.');

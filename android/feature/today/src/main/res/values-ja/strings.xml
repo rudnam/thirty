@@ -10,8 +10,8 @@
     <string name="what_question">今日、意識してやることは？</string>
     <string name="what_placeholder">ひとつだけ。小さくていい。</string>
     <string name="again">もう一度</string>
-    <string name="again_hint">しんどい日は、ワンタップで。</string>
-    <string name="next_when">次へ: いつ</string>
+    <string name="start_now">いますぐはじめる</string>
+    <string name="later_today">今日のあとで</string>
     <string name="when_question">いつ？</string>
     <string name="pick_a_time">時刻を選ぶ</string>
     <string name="when_quiet">その時までは静かにしています。</string>
@@ -24,7 +24,6 @@
     <string name="begin">はじめる</string>
     <string name="thirty_min">30分</string>
     <string name="change">変更</string>
-    <string name="move_to_tomorrow">明日にまわす</string>
 
     <string name="from_yesterday">%1$s（昨日から）</string>
     <string name="left">残り</string>
@@ -56,4 +55,14 @@
         <item quantity="other">今月は%2$d日のうち%1$d日、意識して過ごしました。</item>
     </plurals>
     <string name="see_the_thread">これまでを見る</string>
+    <string name="planned_for">%1$sに予定しています。その時にお知らせします。</string>
+    <string name="start_now_anyway">いますぐはじめる</string>
+    <string name="how_it_goes">準備ができたら、はじめましょう。30分、そのあと書きたければひとこと。</string>
+    <string name="keeps_running">止まらずに続きます</string>
+    <string name="keeps_running_long">タイマーは止まらずに続きます。いつでも戻れます。</string>
+    <string name="running_left">進行中 · 残り%1$s</string>
+    <string name="running_past">進行中 · %1$s</string>
+    <string name="running_paused_left">一時停止中 · 残り%1$s</string>
+    <string name="back_to_session">セッションに戻る</string>
+    <string name="minutes_of_thirty">30分のうち%1$d分</string>
 </resources>
