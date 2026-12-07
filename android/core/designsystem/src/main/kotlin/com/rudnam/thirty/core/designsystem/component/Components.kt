@@ -9,6 +9,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -232,11 +233,13 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
     val colors = ThirtyTheme.colors
     val fill by animateColorAsState(if (selected) colors.text else colors.surface, tween(180), label = "chip")
     val ink by animateColorAsState(if (selected) colors.bg else colors.text, tween(180), label = "chip-ink")
+    val stroke by animateColorAsState(if (selected) colors.text else colors.border, tween(180), label = "chip-border")
     Row(
         modifier
             .heightIn(min = 40.dp)
             .clip(CircleShape)
             .background(fill)
+            .border(1.dp, stroke, CircleShape)
             .selectable(selected = selected, role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -290,6 +293,7 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         modifier
             .clip(CircleShape)
             .background(colors.sunken)
+            .border(1.dp, colors.border.copy(alpha = 0.65f), CircleShape)
             .padding(3.dp)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -297,11 +301,13 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
         options.forEachIndexed { i, label ->
             val on = i == selected
             val fill by animateColorAsState(if (on) colors.surface else colors.surface.copy(alpha = 0f), label = "segment")
+            val stroke by animateColorAsState(if (on) colors.border else colors.border.copy(alpha = 0f), label = "segment-border")
             val ink by animateColorAsState(if (on) colors.text else colors.muted, label = "segment-text")
             Box(
                 Modifier
                     .clip(CircleShape)
                     .background(fill)
+                    .border(1.dp, stroke, CircleShape)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(i) })
                     .padding(horizontal = 14.dp, vertical = 7.dp),
                 contentAlignment = Alignment.Center,
