@@ -40,7 +40,7 @@ for (const [name, viewport] of [
     await expect(page.getByRole('button', { name: 'Sketch', exact: true })).toBeVisible();
     await shot('02-choose');
 
-    await page.getByRole('textbox', { name: 'What will you do on purpose today?' }).fill('Call Lola');
+    await page.getByRole('textbox', { name: 'What’s your one thing today?' }).fill('Call Lola');
     await page.getByRole('button', { name: 'Later today' }).click();
     await page.getByRole('button', { name: 'After work 6:00 pm' }).click();
     await expect(page.getByRole('button', { name: 'Set for After work · 6:00 pm' })).toBeVisible();
@@ -69,7 +69,7 @@ for (const [name, viewport] of [
 
     await page.getByRole('button', { name: 'Resume' }).click();
     await page.clock.fastForward('18:36');
-    await expect(page.getByText('keep going if you like')).toBeVisible();
+    await expect(page.getByText('keep going or finish')).toBeVisible();
     await shot('07-time-up');
 
     await page.getByRole('button', { name: 'Keep going' }).click();
@@ -79,12 +79,12 @@ for (const [name, viewport] of [
 
     await page.getByRole('button', { name: 'Done' }).click();
     await page
-      .getByRole('textbox', { name: 'One line for today?' })
+      .getByRole('textbox', { name: 'Add a note?' })
       .fill('Lola told the story about the typhoon again. I asked more this time.');
     await shot('09-line');
 
-    await page.getByRole('button', { name: 'Keep it' }).click();
-    await expect(page.getByText('5 of 6 days on purpose')).toBeVisible();
+    await page.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByText('5 of 6 days')).toBeVisible();
     await shot('10-finished');
 
     await page.getByRole('link', { name: 'Thread', exact: true }).click();
@@ -99,7 +99,7 @@ for (const [name, viewport] of [
     // Dark, as the device or the setting says.
     await page.getByRole('radio', { name: 'Dark' }).click();
     await page.getByRole('link', { name: 'Today', exact: true }).click();
-    await expect(page.getByText('5 of 6 days on purpose')).toBeVisible();
+    await expect(page.getByText('5 of 6 days this month.')).toBeVisible();
     await shot('13-finished-dark');
     await page.getByRole('link', { name: 'Thread', exact: true }).click();
     await shot('14-thread-dark');
@@ -110,9 +110,9 @@ for (const [name, viewport] of [
     await page.getByRole('radio', { name: 'Light' }).click();
     await page.getByLabel('Language').selectOption('ja');
     await page.getByRole('link', { name: '今日', exact: true }).click();
-    await expect(page.getByText('6日のうち5日、意識して過ごしました')).toBeVisible();
+    await expect(page.getByText('今月は6日中5日。')).toBeVisible();
     await shot('15-finished-ja');
-    await page.getByRole('link', { name: 'これまで' }).last().click();
+    await page.getByRole('link', { name: '履歴' }).last().click();
     await expect(page.getByRole('heading', { name: '11月' })).toBeVisible();
     await shot('16-thread-ja');
   });
@@ -132,7 +132,7 @@ test('the day in Japanese, chosen and paused, at phone width', async ({ page }) 
   await page.getByRole('link', { name: '今日', exact: true }).click();
   await expect(page.getByText('もう一度', { exact: true })).toBeVisible();
   await shot('20-choose-ja');
-  await page.getByRole('textbox', { name: '今日、意識してやることは？' }).fill('ロラに電話する');
+  await page.getByRole('textbox', { name: '今日やることは？' }).fill('ロラに電話する');
   await page.getByRole('button', { name: '今日のあとで' }).click();
   await page.getByRole('button', { name: /^仕事のあと/ }).click();
   await shot('21-when-ja');

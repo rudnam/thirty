@@ -1,16 +1,24 @@
 // Settings, as in the Android app: when the named moments are, the
 // appearance, the language, and the account.
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorMessage, type Me } from '../../api';
 import { TabBar } from '../../components/ui';
 import { LanguagePicker } from '../../components/LanguagePicker';
 import { t } from '../../i18n';
+import { navigate } from '../../router';
 import { MOMENTS } from '../today/model';
 import { clockTime, momentName } from '../today/text';
 import { setAppearance, setMoment, usePrefs, type Appearance } from './prefs';
 
 export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: () => void; onDeleted: () => void }) {
   const prefs = usePrefs();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') navigate('home');
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const appearances: [Appearance, string][] = [
     ['auto', t('Auto')],
     ['light', t('Light')],

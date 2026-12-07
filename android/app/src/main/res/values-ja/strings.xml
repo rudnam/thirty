@@ -56,4 +56,26 @@
     <!-- Settings: the time-up alert. -->
     <string name="exact_alarms">30分ちょうどにお知らせ</string>
     <string name="exact_alarms_off">オフ：お知らせが数分遅れることがあります。タップして許可します。</string>
+
+    <!-- Home screen widgets. -->
+    <string name="widget_today_label">今日</string>
+    <string name="widget_today_description">今日やることと、そのための30分。</string>
+    <string name="widget_thread_label">履歴</string>
+    <string name="widget_thread_description">今月の記録を、一日一本の棒で。</string>
+    <string name="widget_thread_bars_desc">ひと月の毎日を、かけた時間の長さの棒で表しています</string>
+    <string name="widget_unchosen_title">今日、ひとつ</string>
+    <string name="widget_choose">決める</string>
+    <string name="widget_today_eyebrow">今日</string>
+    <string name="widget_carried_eyebrow">昨日から持ち越し</string>
+    <string name="widget_session_left">残り</string>
+    <string name="widget_session_past">30分を超えて</string>
+    <string name="widget_session_paused">一時停止中</string>
+    <string name="widget_session_time_up">30分たちました</string>
+    <string name="widget_moved">明日にまわしました。</string>
+    <string name="widget_done_minutes">%1$d分完了</string>
+    <string name="widget_thread_empty">まだ履歴はありません。</string>
+    <string name="widget_thread_count">%1$d / %2$d</string>
+    <string name="widgets_section">ウィジェット</string>
+    <string name="widgets_hint">ホーム画面にThirtyを置きます。</string>
+    <string name="widget_add">追加</string>
 </resources>

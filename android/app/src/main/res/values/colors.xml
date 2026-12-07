@@ -3,4 +3,19 @@
     <!-- The paper and the ember (core/designsystem's Theme.kt); values-night has the dark ones. -->
     <color name="bg">#F4F4F2</color>
     <color name="accent">#E2401A</color>
+
+    <!-- Home screen widgets. -->
+    <color name="widget_bg">#F4F4F2</color>
+    <color name="widget_surface">#FFFFFF</color>
+    <color name="widget_text">#111111</color>
+    <color name="widget_muted">#5E5E5B</color>
+    <color name="widget_faint">#8E8E8A</color>
+    <color name="widget_border">#E1E1DC</color>
+    <color name="widget_ember">#E2401A</color>
+    <color name="widget_accent">#111111</color>
+    <color name="widget_accent_text">#F4F4F2</color>
+    <color name="widget_session_bg">#0B0B0C</color>
+    <color name="widget_session_text">#F3F3F1</color>
+    <color name="widget_session_muted">#A4A4A0</color>
+    <color name="widget_session_ember">#FF5A33</color>
 </resources>

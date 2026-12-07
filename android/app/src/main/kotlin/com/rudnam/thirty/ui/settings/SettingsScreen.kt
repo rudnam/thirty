@@ -1,5 +1,7 @@
 package com.rudnam.thirty.ui.settings
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -57,6 +59,8 @@ import com.rudnam.thirty.core.ui.momentName
 import com.rudnam.thirty.core.ui.SubPage
 import com.rudnam.thirty.core.ui.problem
 import com.rudnam.thirty.system.SystemEffects
+import com.rudnam.thirty.widget.ThreadWidgetProvider
+import com.rudnam.thirty.widget.TodayWidgetProvider
 import com.rudnam.thirty.core.ui.Tab
 import com.rudnam.thirty.core.ui.TabBar
 import kotlinx.serialization.Serializable
@@ -75,6 +79,8 @@ fun NavGraphBuilder.settingsScreen(onTab: (Tab) -> Unit, onLeaveDemo: () -> Unit
             exact = SystemEffects.exactAlarms(context)
             onPauseOrDispose {}
         }
+        val manager = AppWidgetManager.getInstance(context)
+        val canPin = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && manager?.isRequestPinAppWidgetSupported == true
         Page {
             SettingsScreen(
                 state,
@@ -89,6 +95,16 @@ fun NavGraphBuilder.settingsScreen(onTab: (Tab) -> Unit, onLeaveDemo: () -> Unit
                 },
                 onExactAlarms = if (!exact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null))) }
+                } else {
+                    null
+                },
+                onPinTodayWidget = if (canPin) {
+                    { manager.requestPinAppWidget(ComponentName(context, TodayWidgetProvider::class.java), null, null) }
+                } else {
+                    null
+                },
+                onPinThreadWidget = if (canPin) {
+                    { manager.requestPinAppWidget(ComponentName(context, ThreadWidgetProvider::class.java), null, null) }
                 } else {
                     null
                 },
@@ -107,6 +123,8 @@ fun SettingsScreen(
     onLanguage: (() -> Unit)?,
     /** Alarms on the minute aren't allowed: this asks for them. */
     onExactAlarms: (() -> Unit)? = null,
+    onPinTodayWidget: (() -> Unit)? = null,
+    onPinThreadWidget: (() -> Unit)? = null,
     version: String = BuildConfig.VERSION_NAME,
 ) {
     val me = state.me
@@ -139,6 +157,27 @@ fun SettingsScreen(
                 onSelect = { actions.setAppearance(choices[it]) },
             )
             SettingRow(stringResource(R.string.language), detail = stringResource(R.string.language_device), onClick = onLanguage)
+        }
+        if (onPinTodayWidget != null || onPinThreadWidget != null) {
+            Section(stringResource(R.string.widgets_section)) {
+                Hint(stringResource(R.string.widgets_hint), Modifier.padding(bottom = 4.dp))
+                if (onPinTodayWidget != null) {
+                    SettingRow(
+                        stringResource(R.string.widget_today_label),
+                        detail = stringResource(R.string.widget_today_description),
+                        onClick = onPinTodayWidget,
+                        trailing = { Text(stringResource(R.string.widget_add), style = MaterialTheme.typography.labelLarge, color = ThirtyTheme.colors.ember) },
+                    )
+                }
+                if (onPinThreadWidget != null) {
+                    SettingRow(
+                        stringResource(R.string.widget_thread_label),
+                        detail = stringResource(R.string.widget_thread_description),
+                        onClick = onPinThreadWidget,
+                        trailing = { Text(stringResource(R.string.widget_add), style = MaterialTheme.typography.labelLarge, color = ThirtyTheme.colors.ember) },
+                    )
+                }
+            }
         }
         Section(stringResource(R.string.account)) {
             if (me != null) SettingRow(stringResource(R.string.signed_in_as), detail = me.email)

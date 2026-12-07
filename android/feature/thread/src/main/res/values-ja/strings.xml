@@ -2,10 +2,14 @@
 <resources>
     <string name="today">今日</string>
     <plurals name="month_count">
-        <item quantity="other">%2$d日のうち%1$d日、意識して過ごしました</item>
+        <item quantity="other">%2$d日中%1$d日</item>
     </plurals>
     <string name="bars_said">ひと月の毎日を、かけた時間の長さの棒で表しています</string>
-    <string name="empty_title">これまでの記録は、今日からはじまります。</string>
-    <string name="empty_body">意識してひとつやった日ごとに、ここに一行ずつ残ります。</string>
-    <string name="thread_title">これまで</string>
+    <string name="empty_title">まだ履歴はありません。</string>
+    <string name="empty_body">完了した日の記録がここに並びます。</string>
+    <string name="thread_title">履歴</string>
+    <string name="edit_line_title">%1$sのメモ</string>
+    <string name="edit_line_placeholder">やったことや気づいたことなど。</string>
+    <string name="keep_it">保存</string>
+    <string name="cancel">キャンセル</string>
 </resources>

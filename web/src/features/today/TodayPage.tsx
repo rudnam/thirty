@@ -13,6 +13,7 @@ import {
   recentTargets, remaining, SESSION_MS, settled, thread, whenTime, type Moments, type When,
 } from './model';
 import { act, settleDays, sync, useDays, type Problem } from './store';
+import { notifyTimeUp, playTimeUpChime } from './chime';
 import { clock, clockTime, clockUp, inDuration, longDate, momentName, whenText } from './text';
 
 /** The time now, ticking every `every` ms. */
@@ -52,6 +53,17 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
   useEffect(() => {
     if (found && day !== found) settleDays(now);
   }, [found, day, now]);
+
+  // Chime softly once when a running session transitions to timeup.
+  const prevStatus = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    const status = day?.status;
+    if (prevStatus.current === 'running' && status === 'timeup' && day) {
+      playTimeUpChime();
+      notifyTimeUp(day.target, t('Thirty minutes done.'));
+    }
+    prevStatus.current = status;
+  }, [day]);
 
   let screen: Screen;
   if (!loaded) screen = 'loading';
@@ -232,7 +244,7 @@ function RecentThread({ recent }: { recent: { date: string; day?: Day }[] }) {
   const first = recent.findIndex((r) => r.day?.status === 'done');
   if (first < 0) return null;
   return (
-    <ol className="recent" aria-label={t('The thread')}>
+    <ol className="recent" aria-label={t('History')}>
       {recent.slice(first).map(({ date, day }) =>
         day?.status === 'done' ? <LivedRow key={date} day={day} /> : <GapRow key={date} from={date} to={date} />,
       )}
@@ -240,11 +252,11 @@ function RecentThread({ recent }: { recent: { date: string; day?: Day }[] }) {
   );
 }
 
-/** "34 minutes, on purpose"; under thirty, plainly "12 of 30 minutes". */
-function minutesOnPurpose(day: Day): string {
+/** "34 min done"; under thirty, plainly "12 of 30 minutes". */
+function minutesDone(day: Day): string {
   const n = Math.max(1, Math.floor(day.elapsed_ms / 60_000));
   if (day.elapsed_ms < SESSION_MS) return t('{n} of 30 minutes', { n });
-  return tn(n, '{n} minute, on purpose', '{n} minutes, on purpose');
+  return tn(n, '{n} min done', '{n} min done');
 }
 
 // ---------- choosing ----------
@@ -274,17 +286,17 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
   }
   return (
     <Frame bar={changing ? <BackBar today={today} onBack={props.back} close /> : <DateBar today={today} />} tabs={!changing}>
-      <form className="moment" onSubmit={submit}>
+      <form key="what" className="moment" onSubmit={submit}>
         {banners}
         <div className="moment-top" />
         <p className="eyebrow">{greeting}</p>
         <h1 className="display" id="what-question">
-          {t('What will you do on purpose today?')}
+          {t('What’s your one thing today?')}
         </h1>
         <input
           className="line-field what-field"
           aria-labelledby="what-question"
-          placeholder={t('One thing. Small is fine.')}
+          placeholder={t('Write one thing')}
           value={draft}
           maxLength={MAX_TARGET_LENGTH}
           autoComplete="off"
@@ -292,6 +304,11 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
           autoFocus={!again.length}
           onChange={(e) => props.setDraft(e.target.value)}
         />
+        {draft.length > 110 && (
+          <p className="char-count" aria-live="polite">
+            {draft.length} / {MAX_TARGET_LENGTH}
+          </p>
+        )}
         {again.length > 0 && (
           <section className="again" aria-labelledby="again-label">
             <p className="eyebrow" id="again-label">
@@ -304,6 +321,7 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
                 </Chip>
               ))}
             </div>
+            <p className="hint faint">{t('Pick from recent.')}</p>
           </section>
         )}
         <ProblemText problem={problem} />
@@ -327,9 +345,16 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
   const picked = draftAt && !MOMENTS.includes(draftAt as never) ? draftAt : null;
   const [time, setTime] = useState(picked ?? '19:30');
   const label = whenText(draftAt, moments);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !picking) props.back();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [picking, props]);
   return (
     <Frame bar={<BackBar today={today} onBack={props.back} />}>
-      <div className="moment">
+      <div key="when" className="moment">
         <div className="moment-top" />
         <p className="eyebrow">{draft.trim()}</p>
         <h1 className="display">{t('When?')}</h1>
@@ -360,7 +385,7 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
             <Quiet onClick={() => setPicking(false)}>{t('Cancel')}</Quiet>
           </form>
         )}
-        <p className="hint">{draftAt ? t('I’ll stay quiet until then.') : t('Or leave it open. Any time today counts.')}</p>
+        <p className="hint">{draftAt ? t('We’ll remind you then.') : t('Or leave it open for any time today.')}</p>
         <div className="moment-bottom" />
         <Primary onClick={props.choose}>{label ? t('Set for {when}', { when: label }) : t('Any time today')}</Primary>
       </div>
@@ -385,7 +410,7 @@ function Chosen({
   const firstDay = !recent.some((r) => r.day?.status === 'done');
   return (
     <Frame bar={<DateBar today={today} />} tabs>
-      <div className={firstDay ? 'moment first-day' : 'moment'}>
+      <div key="chosen" className={firstDay ? 'moment first-day' : 'moment'}>
         {banners}
         {firstDay ? (
           <div className="moment-top" />
@@ -394,7 +419,7 @@ function Chosen({
             <RecentThread recent={recent} />
           </div>
         )}
-        <p className="eyebrow">{day.rolled_from ? t('Today, carried over from yesterday') : t('Today, on purpose')}</p>
+        <p className="eyebrow">{day.rolled_from ? t('Carried over from yesterday') : t('Today')}</p>
         <h1 className="display">{day.target}</h1>
         {later ? (
           <p className="when-line">
@@ -453,6 +478,51 @@ function Session({ day, today, now, onLeave }: { day: Day; today: string; now: n
   }, [running, timer, day.target]);
   useEffect(() => () => void (document.title = title.current), []);
 
+  // Keep the screen awake while the half hour runs.
+  useEffect(() => {
+    if (!running || !('wakeLock' in navigator)) return;
+    let lock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    const acquire = () => {
+      if (cancelled || document.visibilityState !== 'visible') return;
+      navigator.wakeLock
+        .request('screen')
+        .then((s) => {
+          if (cancelled) void s.release().catch(() => {});
+          else lock = s;
+        })
+        .catch(() => {});
+    };
+    acquire();
+    const onVis = () => {
+      if (document.visibilityState === 'visible') acquire();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVis);
+      void lock?.release().catch(() => {});
+    };
+  }, [running]);
+
+  // Space toggles pause / resume when focus isn't on a button or field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat) return;
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
+      if (running) {
+        e.preventDefault();
+        act({ type: 'pause', date });
+      } else if (paused) {
+        e.preventDefault();
+        act({ type: 'start', date });
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [running, paused, date]);
+
   let main: { label: string; run: () => void };
   let quiet: { label: string; run: () => void }[];
   const start = () => act({ type: 'start', date });
@@ -477,7 +547,7 @@ function Session({ day, today, now, onLeave }: { day: Day; today: string; now: n
       }
       className="dark session"
     >
-      <div className="moment">
+      <div key="session" className="moment">
         <div className="moment-top session-top" />
         <p className="eyebrow faint">{day.date !== today ? t('{target}, from yesterday', { target: day.target }) : day.target}</p>
         <p className={paused ? 'timer dim' : 'timer'} role="timer" aria-live="off">
@@ -485,10 +555,11 @@ function Session({ day, today, now, onLeave }: { day: Day; today: string; now: n
         </p>
         <Hairline fraction={up || past ? 1 : left / SESSION_MS} paused={paused} />
         <div className="meta-row">
-          <span className={up ? 'meta ember-text' : 'meta'}>
+          <span className={up ? 'meta ember-text with-dot' : 'meta'}>
+            {up && <EmberDot live />}
             {up ? t('Thirty minutes') : paused ? t('paused') : past ? t('past thirty') : t('left')}
           </span>
-          <span className="meta">{up ? t('keep going if you like') : t('30 min')}</span>
+          <span className="meta">{up ? t('keep going or finish') : t('30 min')}</span>
         </div>
         <div className="moment-bottom session-bottom" />
         <Primary onClick={main.run}>{main.label}</Primary>
@@ -541,9 +612,18 @@ function Line({
   day: Day; today: string; draft: string; editing: boolean;
   setDraft: (s: string) => void; keep: () => void; skip: () => void;
 }) {
+  useEffect(() => {
+    if (!editing) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') skip();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [editing, skip]);
   return (
     <Frame bar={<BackBar today={today} onBack={skip} close />}>
       <form
+        key="line"
         className="moment"
         onSubmit={(e) => {
           e.preventDefault();
@@ -553,15 +633,15 @@ function Line({
         <div className="moment-top" />
         <p className="eyebrow with-dot">
           <EmberDot />
-          {minutesOnPurpose(day)}
+          {minutesDone(day)}
         </p>
         <h1 className="display" id="line-question">
-          {t('One line for today?')}
+          {t('Add a note?')}
         </h1>
         <textarea
           className="line-field words-field"
           aria-labelledby="line-question"
-          placeholder={t('What you did, or what you noticed.')}
+          placeholder={t('A quick note about how it went.')}
           rows={2}
           maxLength={MAX_LINE_LENGTH}
           value={draft}
@@ -575,10 +655,15 @@ function Line({
             }
           }}
         />
-        <p className="hint">{t('Optional. Skipping still counts.')}</p>
+        {draft.length > 220 && (
+          <p className="char-count" aria-live="polite">
+            {draft.length} / {MAX_LINE_LENGTH}
+          </p>
+        )}
+        <p className="hint">{t('Optional.')}</p>
         <div className="moment-bottom" />
         <Primary type="submit" disabled={!draft.trim()}>
-          {t('Keep it')}
+          {t('Save')}
         </Primary>
         <div className="quiet-row">
           <Quiet onClick={skip}>{editing ? t('Cancel') : t('Skip')}</Quiet>
@@ -596,21 +681,21 @@ function Finished({
 }) {
   return (
     <Frame bar={<DateBar today={today} />} tabs>
-      <div className="moment finished">
+      <div key="finished" className="moment finished">
         <div className="moment-top" />
         <p className="eyebrow with-dot">
           <EmberDot />
-          {minutesOnPurpose(day)}
+          {minutesDone(day)}
         </p>
         <h1 className="display">{t('Done for today.')}</h1>
         <p className="done-target">{day.target}</p>
         {day.line && <p className="words today-line">{day.line}</p>}
         <p className="next muted">
-          {t('Tomorrow morning, choose one thing again.')}
+          {t('Pick one thing again tomorrow.')}
           {counted > 0 && (
             <>
               <br />
-              {tn(counted, '{n} of {total} day on purpose this month.', '{n} of {total} days on purpose this month.', {
+              {tn(counted, '{n} of {total} day this month.', '{n} of {total} days this month.', {
                 n: onPurpose,
                 total: counted,
               })}
@@ -619,10 +704,10 @@ function Finished({
         </p>
         <div className="moment-bottom" />
         <a className="primary" href={href('thread')}>
-          {t('See the thread')}
+          {t('See history')}
         </a>
         <div className="quiet-row">
-          <Quiet onClick={onEditLine}>{day.line ? t('Change the line') : t('Add a line')}</Quiet>
+          <Quiet onClick={onEditLine}>{day.line ? t('Edit note') : t('Add a note')}</Quiet>
         </div>
       </div>
     </Frame>
@@ -632,13 +717,13 @@ function Finished({
 function Moved({ day, today }: { day: Day; today: string }) {
   return (
     <Frame bar={<DateBar today={today} />} tabs>
-      <div className="moment moved">
+      <div key="moved" className="moment moved">
         <div className="moment-top" />
-        <p className="eyebrow">{t('Today, on purpose')}</p>
+        <p className="eyebrow">{t('Today')}</p>
         <h1 className="display faint">{day.target}</h1>
-        <p className="lead muted">{t('Moved to tomorrow. That’s allowed.')}</p>
+        <p className="lead muted">{t('Moved to tomorrow.')}</p>
         <div className="moment-bottom" />
-        <p className="faint see-you">{t('See you tomorrow.')}</p>
+        <p className="faint see-you">{t('All set for tomorrow.')}</p>
       </div>
     </Frame>
   );

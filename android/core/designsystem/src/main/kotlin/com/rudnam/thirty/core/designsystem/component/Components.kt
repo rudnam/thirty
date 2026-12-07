@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -255,12 +256,30 @@ fun Chip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifie
 @Composable
 fun Hairline(fraction: Float, modifier: Modifier = Modifier, color: Color = ThirtyTheme.colors.ember) {
     val track = ThirtyTheme.colors.border
+    val animatedFraction by animateFloatAsState(fraction.coerceIn(0f, 1f), tween(240), label = "hairline")
+    val animatedColor by animateColorAsState(color, tween(300), label = "hairline-color")
     Canvas(modifier.fillMaxWidth().height(2.dp)) {
         val hair = 1.dp.toPx()
         drawRect(track, topLeft = Offset(0f, (size.height - hair) / 2), size = Size(size.width, hair))
-        val f = fraction.coerceIn(0f, 1f)
-        if (f > 0f) drawRect(color, size = Size(size.width * f, size.height))
+        if (animatedFraction > 0f) drawRect(animatedColor, size = Size(size.width * animatedFraction, size.height))
     }
+}
+
+/** A small dot in ember: "this, now". */
+@Composable
+fun EmberDot(modifier: Modifier = Modifier, pulsing: Boolean = false) {
+    val alpha = if (pulsing) {
+        val p by rememberInfiniteTransition(label = "ember").animateFloat(
+            initialValue = 1f,
+            targetValue = 0.65f,
+            animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
+            label = "ember-pulse",
+        )
+        p
+    } else {
+        1f
+    }
+    Box(modifier.size(6.dp).alpha(alpha).clip(CircleShape).background(ThirtyTheme.colors.ember))
 }
 
 /** Two or three choices side by side, one picked (Auto / Light / Dark). */

@@ -15,6 +15,7 @@ else {
   revealOnScroll();
   offerDemo();
   drawMonth();
+  tickStill();
 }
 
 // The still of a month in the thread: November of the sample days
@@ -33,11 +34,29 @@ function drawMonth() {
     const mark = document.createElement('span');
     if (minutes[day]) {
       mark.className = 'bar-done';
+      mark.style.setProperty('--i', String(day - 1));
       mark.style.height = `${Math.min(1, (0.5 * Math.min(60, Math.max(5, minutes[day]))) / 30) * 100}%`;
     } else if (day > 1) mark.className = 'bar-dot';
     slot.append(mark);
     bars.append(slot);
   }
+}
+
+// Quietly tick the hero's dark session still (24:10 counting down) so it feels alive.
+function tickStill() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const timer = document.querySelector<HTMLElement>('.still-dark .timer');
+  const fill = document.querySelector<HTMLElement>('.still-dark .still-fill');
+  if (!timer) return;
+  const startSec = 24 * 60 + 10;
+  let sec = startSec;
+  setInterval(() => {
+    sec = sec > 22 * 60 ? sec - 1 : startSec;
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    timer.textContent = `${m}:${s}`;
+    if (fill) fill.style.width = `${(sec / 1800) * 100}%`;
+  }, 1000);
 }
 
 // "Try the demo" shows only when the server offers demos (DEMO).

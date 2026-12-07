@@ -11,6 +11,7 @@ export const icons = {
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0zM10 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z',
   /** The thread: lines of a diary, the last one short. */
   thread: 'M4 7h16M4 12h16M4 17h9',
+  search: 'M11 4a7 7 0 1 0 0 14a7 7 0 0 0 0-14zM20 20l-3.8-3.8',
 };
 
 export function Icon({ path }: { path: string }) {
@@ -98,8 +99,8 @@ export function Hairline({ fraction, paused }: { fraction: number; paused?: bool
 }
 
 /** A small dot in ember: "this, now". */
-export function EmberDot() {
-  return <span className="ember-dot" aria-hidden="true" />;
+export function EmberDot({ live }: { live?: boolean }) {
+  return <span className={live ? 'ember-dot live' : 'ember-dot'} aria-hidden="true" />;
 }
 
 export type Tab = 'today' | 'thread' | 'settings';

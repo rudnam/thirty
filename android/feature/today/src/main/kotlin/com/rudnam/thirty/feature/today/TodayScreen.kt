@@ -2,10 +2,12 @@ package com.rudnam.thirty.feature.today
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +65,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.activity.compose.LocalActivity
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -80,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import com.rudnam.thirty.core.designsystem.component.Chip
+import com.rudnam.thirty.core.designsystem.component.EmberDot
 import com.rudnam.thirty.core.designsystem.component.Eyebrow
 import com.rudnam.thirty.core.designsystem.component.Hairline
 import com.rudnam.thirty.core.designsystem.component.Hint
@@ -90,6 +95,8 @@ import com.rudnam.thirty.core.designsystem.icon.ThirtyIcons
 import com.rudnam.thirty.core.designsystem.theme.ThirtyTheme
 import com.rudnam.thirty.core.designsystem.theme.ThirtyType
 import com.rudnam.thirty.core.model.Day
+import com.rudnam.thirty.core.model.MAX_LINE_LENGTH
+import com.rudnam.thirty.core.model.MAX_TARGET_LENGTH
 import com.rudnam.thirty.core.model.Moment
 import com.rudnam.thirty.core.model.SESSION_MS
 import com.rudnam.thirty.core.model.Status
@@ -135,7 +142,14 @@ fun TodayScreen(
     }
     AnimatedContent(
         state.screen,
-        transitionSpec = { fadeIn(tween(320, delayMillis = 80)) togetherWith fadeOut(tween(160)) },
+        transitionSpec = {
+            if (targetState == TodayScreen.Session || initialState == TodayScreen.Session) {
+                fadeIn(tween(340, delayMillis = 60)) togetherWith fadeOut(tween(180))
+            } else {
+                (fadeIn(tween(240, delayMillis = 40)) + slideInVertically(tween(240, easing = EaseOut)) { 8 }) togetherWith
+                    fadeOut(tween(140))
+            }
+        },
         label = "today",
     ) { screen ->
         when (screen) {
@@ -294,6 +308,7 @@ private fun RecentThread(state: TodayUiState, modifier: Modifier = Modifier) {
 @Composable
 private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, tabs: @Composable () -> Unit, banners: @Composable () -> Unit) {
     val hour = now.atZone(zone).hour
+    val haptic = LocalHapticFeedback.current
     Frame(
         top = { if (state.changing) BackBar(state, actions::back, close = true) else DateBar(state) },
         bottom = { if (!state.changing) tabs() },
@@ -321,13 +336,31 @@ private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone:
                 style = MaterialTheme.typography.headlineSmall,
                 onDone = actions::startNow,
             )
+            if (state.draft.length > 110) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${state.draft.length} / $MAX_TARGET_LENGTH",
+                    Modifier.fillMaxWidth(),
+                    style = ThirtyType.meta,
+                    color = ThirtyTheme.colors.faint,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
+            }
             if (state.again.isNotEmpty() && !state.changing) {
                 Spacer(Modifier.height(36.dp))
                 Eyebrow(stringResource(R.string.again))
                 Spacer(Modifier.height(12.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     state.again.forEach { target ->
-                        Chip(target, selected = false, onClick = { actions.again(target) }, modifier = Modifier.widthIn(max = 280.dp))
+                        Chip(
+                            target,
+                            selected = false,
+                            onClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                actions.again(target)
+                            },
+                            modifier = Modifier.widthIn(max = 280.dp),
+                        )
                     }
                 }
             }
@@ -400,6 +433,7 @@ private fun WhenStep(state: TodayUiState, actions: TodayActions) {
 private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, tabs: @Composable () -> Unit, banners: @Composable () -> Unit) {
     val day = state.day ?: return
     val colors = ThirtyTheme.colors
+    val haptic = LocalHapticFeedback.current
     Frame(top = { DateBar(state) }, bottom = tabs) {
         banners()
         // On a first day there's nothing to read back yet: the day sits a third of the way down, with a word on how it goes.
@@ -437,7 +471,10 @@ private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zon
         Spacer(Modifier.height(36.dp))
         PrimaryButton(
             stringResource(if (later) R.string.start_now_anyway else R.string.begin),
-            actions::begin,
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                actions.begin()
+            },
             Modifier.fillMaxWidth(),
             trailing = stringResource(R.string.thirty_min),
         )
@@ -462,6 +499,7 @@ private fun Session(state: TodayUiState, actions: TodayActions, now: Instant) {
         val up = day.status == Status.TimeUp
         val past = day.pastFloor && !up
         val elapsed = day.elapsed(now)
+        val haptic = LocalHapticFeedback.current
         val dim by animateFloatAsState(if (day.status == Status.Paused) 0.38f else 1f, tween(400), label = "dim")
         // Leaving doesn't stop anything: the time runs on, and Today says so.
         BackHandler(onBack = actions::leaveSession)
@@ -496,7 +534,10 @@ private fun Session(state: TodayUiState, actions: TodayActions, now: Instant) {
                 color = if (day.status == Status.Paused) colors.faint else colors.ember,
             )
             Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                if (up) {
+                    EmberDot(Modifier.padding(end = 8.dp), pulsing = true)
+                }
                 Text(
                     stringResource(
                         when {
@@ -519,28 +560,56 @@ private fun Session(state: TodayUiState, actions: TodayActions, now: Instant) {
             Spacer(Modifier.weight(1.4f))
             when {
                 up -> {
-                    PrimaryButton(stringResource(R.string.done), actions::finish, Modifier.fillMaxWidth())
+                    PrimaryButton(
+                        stringResource(R.string.done),
+                        {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            actions.finish()
+                        },
+                        Modifier.fillMaxWidth(),
+                    )
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         LinkButton(stringResource(R.string.keep_going), actions::begin, quiet = true)
                     }
                 }
                 running && past -> {
-                    PrimaryButton(stringResource(R.string.done), actions::finish, Modifier.fillMaxWidth())
+                    PrimaryButton(
+                        stringResource(R.string.done),
+                        {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            actions.finish()
+                        },
+                        Modifier.fillMaxWidth(),
+                    )
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         LinkButton(stringResource(R.string.pause), actions::pause, quiet = true)
                     }
                 }
                 running -> {
-                    PrimaryButton(stringResource(R.string.pause), actions::pause, Modifier.fillMaxWidth())
+                    PrimaryButton(
+                        stringResource(R.string.pause),
+                        {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            actions.pause()
+                        },
+                        Modifier.fillMaxWidth(),
+                    )
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         LinkButton(stringResource(R.string.finish_early), actions::finish, quiet = true)
                     }
                 }
                 else -> {
-                    PrimaryButton(stringResource(R.string.resume), actions::begin, Modifier.fillMaxWidth())
+                    PrimaryButton(
+                        stringResource(R.string.resume),
+                        {
+                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            actions.begin()
+                        },
+                        Modifier.fillMaxWidth(),
+                    )
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         LinkButton(stringResource(if (day.pastFloor) R.string.done else R.string.finish_early), actions::finish, quiet = true)
@@ -623,7 +692,7 @@ private fun Line(state: TodayUiState, actions: TodayActions) {
         Fill {
             Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(ThirtyTheme.colors.ember))
+                EmberDot()
                 Spacer(Modifier.width(10.dp))
                 Eyebrow(minutesOnPurpose(day))
             }
@@ -638,6 +707,16 @@ private fun Line(state: TodayUiState, actions: TodayActions) {
                 placeholderStyle = ThirtyType.words.copy(fontSize = 22.sp, lineHeight = 30.sp, fontStyle = FontStyle.Italic),
                 onDone = actions::keepLine,
             )
+            if (state.lineDraft.length > 220) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "${state.lineDraft.length} / $MAX_LINE_LENGTH",
+                    Modifier.fillMaxWidth(),
+                    style = ThirtyType.meta,
+                    color = ThirtyTheme.colors.faint,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
+            }
             Spacer(Modifier.height(16.dp))
             Hint(stringResource(R.string.line_optional))
             Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
@@ -659,7 +738,7 @@ private fun Finished(state: TodayUiState, actions: TodayActions, onThread: () ->
         Fill {
             Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(6.dp).clip(CircleShape).background(colors.ember))
+                EmberDot()
                 Spacer(Modifier.width(10.dp))
                 Eyebrow(minutesOnPurpose(day))
             }
