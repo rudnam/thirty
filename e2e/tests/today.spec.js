@@ -28,7 +28,7 @@ test('choose, when, the half hour, one line, and the thread', async ({ page }) =
 
   // Chosen, waiting.
   await expect(page.getByRole('heading', { name: 'Call Lola' })).toBeVisible();
-  await expect(page.getByText('Today', { exact: true })).toBeVisible();
+  await expect(page.getByText('Today', { exact: true }).first()).toBeVisible();
   // Set for later: plainly planned, and starting now is fine too.
   await expect(page.getByText('Planned for After work · 6:00 pm.')).toBeVisible();
   await expect(page.getByText('In 9 h 55 min')).toBeVisible();

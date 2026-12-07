@@ -74,7 +74,7 @@
             android:textStyle="italic"
             android:visibility="gone" />
 
-        <Space
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
@@ -146,7 +146,7 @@
             android:textColor="@color/widget_session_muted"
             android:textSize="12sp" />
 
-        <Space
+        <FrameLayout
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_weight="1" />
