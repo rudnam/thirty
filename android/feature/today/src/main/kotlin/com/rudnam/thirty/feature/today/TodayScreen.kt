@@ -1,5 +1,6 @@
 package com.rudnam.thirty.feature.today
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.animateFloatAsState
@@ -75,6 +76,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -108,6 +110,8 @@ import com.rudnam.thirty.core.ui.is24Hour
 import com.rudnam.thirty.core.ui.TimeDialog
 import com.rudnam.thirty.core.ui.momentName
 import com.rudnam.thirty.core.ui.problem
+import com.rudnam.thirty.core.ui.Tab
+import com.rudnam.thirty.core.ui.TabBar
 import com.rudnam.thirty.core.ui.whenText
 import java.time.Duration
 import java.time.Instant
@@ -131,6 +135,11 @@ fun TodayScreen(
     banners: @Composable () -> Unit = {},
     zone: ZoneId = ZoneId.systemDefault(),
 ) {
+    // Tabs only where the day is at rest (choosing, chosen, done, moved); the
+    // steps in between (when, the half hour, the line) have a way back instead.
+    val tabs: @Composable () -> Unit = {
+        TabBar(Tab.Today, onTab = { if (it == Tab.Thread) onThread() else if (it == Tab.Settings) onSettings() })
+    }
     AnimatedContent(
         state.screen,
         transitionSpec = {
@@ -145,24 +154,26 @@ fun TodayScreen(
     ) { screen ->
         when (screen) {
             TodayScreen.Loading -> Box(Modifier.fillMaxSize().background(ThirtyTheme.colors.bg))
-            TodayScreen.What -> What(state, actions, now, zone, onThread, onSettings, banners)
+            TodayScreen.What -> What(state, actions, now, zone, tabs, banners)
             TodayScreen.When -> WhenStep(state, actions)
-            TodayScreen.Chosen -> Chosen(state, actions, now, zone, onThread, onSettings, banners)
+            TodayScreen.Chosen -> Chosen(state, actions, now, zone, tabs, banners)
             TodayScreen.Session -> Session(state, actions, now)
+            TodayScreen.Running -> Running(state, actions, now, tabs)
             TodayScreen.Line -> Line(state, actions)
-            TodayScreen.Finished -> Finished(state, actions, onThread, onSettings)
-            TodayScreen.Moved -> Moved(state, onThread, onSettings)
+            TodayScreen.Finished -> Finished(state, actions, onThread, tabs)
+            TodayScreen.Moved -> Moved(state, tabs)
         }
     }
 }
 
 // ---------- the frame every moment shares ----------
 
-/** The page: paper, clear of the system bars and keyboard, a bar on top, [content] below. */
+/** The page: paper, clear of the system bars and keyboard, a bar on top, [content] below, then [bottom] (the tabs). */
 @Composable
 private fun Frame(
     top: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    bottom: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = ThirtyTheme.colors
@@ -185,6 +196,7 @@ private fun Frame(
                     .padding(bottom = 20.dp),
                 content = content,
             )
+            bottom()
         }
     }
 }
@@ -202,14 +214,11 @@ private fun ColumnScope.Fill(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** The date on the left; the thread and the settings on the right. */
+/** The date. The tabs at the bottom are the way to the thread and the settings. */
 @Composable
-private fun DateBar(state: TodayUiState, onThread: () -> Unit, onSettings: () -> Unit) {
-    val colors = ThirtyTheme.colors
+private fun DateBar(state: TodayUiState) {
     Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
         Eyebrow(DayText.longDate(state.today, currentLocale), Modifier.weight(1f).padding(start = 16.dp))
-        IconButton(onClick = onThread) { LineIcon(ThirtyIcons.thread, stringResource(R.string.the_thread), tint = colors.muted, size = 22.dp) }
-        IconButton(onClick = onSettings) { LineIcon(ThirtyIcons.settings, stringResource(R.string.settings), tint = colors.muted, size = 22.dp) }
     }
 }
 
@@ -297,10 +306,13 @@ private fun RecentThread(state: TodayUiState, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, onThread: () -> Unit, onSettings: () -> Unit, banners: @Composable () -> Unit) {
+private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, tabs: @Composable () -> Unit, banners: @Composable () -> Unit) {
     val hour = now.atZone(zone).hour
     val haptic = LocalHapticFeedback.current
-    Frame(top = { if (state.changing) BackBar(state, actions::back, close = true) else DateBar(state, onThread, onSettings) }) {
+    Frame(
+        top = { if (state.changing) BackBar(state, actions::back, close = true) else DateBar(state) },
+        bottom = { if (!state.changing) tabs() },
+    ) {
         Fill {
             banners()
             Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
@@ -322,7 +334,7 @@ private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone:
                 onValueChange = actions::setDraft,
                 placeholder = stringResource(R.string.what_placeholder),
                 style = MaterialTheme.typography.headlineSmall,
-                onDone = actions::askWhen,
+                onDone = actions::startNow,
             )
             if (state.draft.length > 110) {
                 Spacer(Modifier.height(8.dp))
@@ -351,8 +363,6 @@ private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone:
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
-                Hint(stringResource(R.string.again_hint), color = ThirtyTheme.colors.faint)
             }
             state.problem?.problem()?.let {
                 Spacer(Modifier.height(24.dp))
@@ -360,7 +370,11 @@ private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone:
             }
             Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
         }
-        PrimaryButton(stringResource(R.string.next_when), actions::askWhen, Modifier.fillMaxWidth(), enabled = state.canGoOn)
+        PrimaryButton(stringResource(R.string.start_now), actions::startNow, Modifier.fillMaxWidth(), enabled = state.canGoOn, trailing = stringResource(R.string.thirty_min))
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            LinkButton(stringResource(R.string.later_today), actions::askWhen, quiet = true, enabled = state.canGoOn)
+        }
     }
 }
 
@@ -416,14 +430,20 @@ private fun WhenStep(state: TodayUiState, actions: TodayActions) {
 // ---------- chosen, waiting ----------
 
 @Composable
-private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, onThread: () -> Unit, onSettings: () -> Unit, banners: @Composable () -> Unit) {
+private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, tabs: @Composable () -> Unit, banners: @Composable () -> Unit) {
     val day = state.day ?: return
     val colors = ThirtyTheme.colors
     val haptic = LocalHapticFeedback.current
-    Frame(top = { DateBar(state, onThread, onSettings) }) {
+    Frame(top = { DateBar(state) }, bottom = tabs) {
         banners()
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-            RecentThread(state, Modifier.padding(bottom = 40.dp))
+        // On a first day there's nothing to read back yet: the day sits a third of the way down, with a word on how it goes.
+        val firstDay = state.recent.none { it.second?.status == Status.Done }
+        if (firstDay) {
+            Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
+        } else {
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
+                RecentThread(state, Modifier.padding(bottom = 40.dp))
+            }
         }
         Eyebrow(
             if (day.rolledFrom != null) stringResource(R.string.today_carried) else stringResource(R.string.today),
@@ -433,20 +453,24 @@ private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zon
         Display(day.target)
         val time = day.at.time(state.moments)
         val label = whenText(day.at, state.moments)
-        if (time != null && label != null) {
+        // Set for later: say so plainly, and that starting now is fine too.
+        val later = time != null && label != null && day.date.atTime(time).atZone(zone).toInstant() > now
+        if (later) {
             Spacer(Modifier.height(10.dp))
-            val at = day.date.atTime(time).atZone(zone).toInstant()
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                if (at > now) {
-                    Text("  ·  ", style = MaterialTheme.typography.bodyMedium, color = colors.faint)
-                    Text(inDuration(Duration.between(now, at)), style = MaterialTheme.typography.bodyMedium, color = colors.ember)
-                }
-            }
+            Text(stringResource(R.string.planned_for, label!!), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            val at = day.date.atTime(time!!).atZone(zone).toInstant()
+            Text(inDuration(Duration.between(now, at)), style = MaterialTheme.typography.bodyMedium, color = colors.faint)
+        } else if (label != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(label, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        }
+        if (firstDay) {
+            Spacer(Modifier.height(20.dp))
+            Hint(stringResource(R.string.how_it_goes))
         }
         Spacer(Modifier.height(36.dp))
         PrimaryButton(
-            stringResource(R.string.begin),
+            stringResource(if (later) R.string.start_now_anyway else R.string.begin),
             {
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                 actions.begin()
@@ -457,8 +481,8 @@ private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zon
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             LinkButton(stringResource(R.string.change), actions::change, quiet = true)
-            LinkButton(stringResource(R.string.move_to_tomorrow), actions::moveToTomorrow, quiet = true)
         }
+        if (firstDay) Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
     }
 }
 
@@ -477,7 +501,16 @@ private fun Session(state: TodayUiState, actions: TodayActions, now: Instant) {
         val elapsed = day.elapsed(now)
         val haptic = LocalHapticFeedback.current
         val dim by animateFloatAsState(if (day.status == Status.Paused) 0.38f else 1f, tween(400), label = "dim")
-        Frame(top = { Spacer(Modifier.height(56.dp)) }) {
+        // Leaving doesn't stop anything: the time runs on, and Today says so.
+        BackHandler(onBack = actions::leaveSession)
+        Frame(top = {
+            Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = actions::leaveSession) {
+                    LineIcon(ThirtyIcons.back, stringResource(R.string.back), tint = colors.muted, size = 22.dp)
+                }
+                Text(stringResource(R.string.keeps_running), style = ThirtyType.meta, color = colors.faint)
+            }
+        }) {
             Spacer(Modifier.weight(1f))
             Eyebrow(
                 if (day.date != state.today) stringResource(R.string.from_yesterday, day.target) else day.target,
@@ -580,7 +613,6 @@ private fun Session(state: TodayUiState, actions: TodayActions, now: Instant) {
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         LinkButton(stringResource(if (day.pastFloor) R.string.done else R.string.finish_early), actions::finish, quiet = true)
-                        LinkButton(stringResource(R.string.move_to_tomorrow), actions::moveToTomorrow, quiet = true)
                     }
                 }
             }
@@ -613,10 +645,44 @@ private fun DarkBars() {
 
 // ---------- after ----------
 
+/** "34 minutes, on purpose"; under thirty, plainly "12 of 30 minutes". */
 @Composable
 private fun minutesOnPurpose(day: Day): String {
     val minutes = (day.elapsedMs / 60_000).coerceAtLeast(1).toInt()
-    return pluralStringResource(R.plurals.minutes_on_purpose, minutes, minutes)
+    return if (day.elapsedMs < SESSION_MS) stringResource(R.string.minutes_of_thirty, minutes)
+    else pluralStringResource(R.plurals.minutes_on_purpose, minutes, minutes)
+}
+
+/** The half hour, left running: what it is, the time, and the way back to it. */
+@Composable
+private fun Running(state: TodayUiState, actions: TodayActions, now: Instant, tabs: @Composable () -> Unit) {
+    val day = state.day?.settled(now) ?: return
+    val colors = ThirtyTheme.colors
+    val up = day.status == Status.TimeUp
+    val past = day.pastFloor && !up
+    Frame(top = { DateBar(state) }, bottom = tabs) {
+        Fill {
+            Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(if (day.status == Status.Paused) colors.faint else colors.ember))
+                Spacer(Modifier.width(10.dp))
+                Eyebrow(
+                    when {
+                        up -> stringResource(R.string.time_up)
+                        day.status == Status.Paused -> stringResource(R.string.running_paused_left, DayText.clock(day.remaining(now)))
+                        past -> stringResource(R.string.running_past, DayText.clockUp(day.elapsed(now)))
+                        else -> stringResource(R.string.running_left, DayText.clock(day.remaining(now)))
+                    },
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Display(day.target)
+            Spacer(Modifier.height(16.dp))
+            Hint(stringResource(R.string.keeps_running_long))
+            Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
+        }
+        PrimaryButton(stringResource(R.string.back_to_session), actions::openSession, Modifier.fillMaxWidth())
+    }
 }
 
 @Composable
@@ -663,56 +729,60 @@ private fun Line(state: TodayUiState, actions: TodayActions) {
     }
 }
 
+/** After the half hour and the line: plainly done, what it was, and what comes next. */
 @Composable
-private fun Finished(state: TodayUiState, actions: TodayActions, onThread: () -> Unit, onSettings: () -> Unit) {
+private fun Finished(state: TodayUiState, actions: TodayActions, onThread: () -> Unit, tabs: @Composable () -> Unit) {
     val day = state.day ?: return
     val colors = ThirtyTheme.colors
-    Frame(top = { DateBar(state, onThread, onSettings) }) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-            RecentThread(state, Modifier.padding(bottom = 36.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            EmberDot()
-            Spacer(Modifier.width(10.dp))
-            Eyebrow(minutesOnPurpose(day))
-        }
-        Spacer(Modifier.height(12.dp))
-        Display(day.target)
-        if (day.line.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            Text(day.line, style = ThirtyType.words.copy(fontSize = 21.sp, lineHeight = 29.sp), color = colors.text)
-        }
-        Spacer(Modifier.height(4.dp))
-        LinkButton(
-            stringResource(if (day.line.isEmpty()) R.string.add_line else R.string.edit_line),
-            actions::editLine,
-            Modifier.offset(x = (-14).dp),
-            quiet = true,
-        )
-        Spacer(Modifier.height(28.dp))
-        Hairline(0f)
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (state.counted > 0) {
-                Text(
-                    pluralStringResource(R.plurals.month_count, state.counted, state.onPurpose, state.counted),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.muted,
-                )
-            } else {
-                Spacer(Modifier.weight(1f))
+    Frame(top = { DateBar(state) }, bottom = tabs) {
+        Fill {
+            Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EmberDot()
+                Spacer(Modifier.width(10.dp))
+                Eyebrow(minutesOnPurpose(day))
             }
-            LinkButton(stringResource(R.string.read_the_thread), onThread, Modifier.offset(x = 14.dp))
+            Spacer(Modifier.height(14.dp))
+            Display(stringResource(R.string.done_for_today))
+            Spacer(Modifier.height(18.dp))
+            Text(
+                day.target,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium),
+                color = colors.text,
+            )
+            if (day.line.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(day.line, style = ThirtyType.words.copy(fontSize = 21.sp, lineHeight = 29.sp), color = colors.text)
+            }
+            Spacer(Modifier.height(28.dp))
+            Hairline(0f)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                buildString {
+                    append(stringResource(R.string.tomorrow_again))
+                    if (state.counted > 0) {
+                        append('\n')
+                        append(pluralStringResource(R.plurals.month_count_this_month, state.counted, state.onPurpose, state.counted))
+                    }
+                },
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp),
+                color = colors.muted,
+            )
+            Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
+        }
+        PrimaryButton(stringResource(R.string.see_the_thread), onThread, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            LinkButton(stringResource(if (day.line.isEmpty()) R.string.add_line else R.string.edit_line), actions::editLine, quiet = true)
         }
     }
 }
 
 @Composable
-private fun Moved(state: TodayUiState, onThread: () -> Unit, onSettings: () -> Unit) {
+private fun Moved(state: TodayUiState, tabs: @Composable () -> Unit) {
     val day = state.day ?: return
     val colors = ThirtyTheme.colors
-    Frame(top = { DateBar(state, onThread, onSettings) }) {
+    Frame(top = { DateBar(state) }, bottom = tabs) {
         Spacer(Modifier.weight(1f))
         Eyebrow(stringResource(R.string.today))
         Spacer(Modifier.height(12.dp))

@@ -4,9 +4,9 @@
 // Thread screen (android/feature/thread).
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import type { Day } from '../../api';
-import { IconLink, icons } from '../../components/ui';
+import { IconLink, icons, TabBar } from '../../components/ui';
 import { t, tn } from '../../i18n';
-import { href, navigate } from '../../router';
+import { navigate } from '../../router';
 import { dateOf, thread, type Entry, type Mark, type ThreadMonth } from '../today/model';
 import { act, sync, useDays } from '../today/store';
 import { minutesText, monthName, shortDate } from '../today/text';
@@ -68,7 +68,7 @@ export function ThreadPage() {
   return (
     <div className="frame thread-frame">
       <header className="bar thread-bar">
-        <IconLink path={icons.back} label={t('Back')} href={href('home')} />
+        <h1 className="bar-title">{t('History')}</h1>
         {loaded && months.length > 0 && (
           <IconLink
             path={searching ? icons.close : icons.search}
@@ -107,7 +107,6 @@ export function ThreadPage() {
           </div>
         ) : (
           <>
-            <h1 className="sr-only">{t('History')}</h1>
             {visibleMonths.map((m) => (
               <Month
                 key={m.month}
@@ -123,6 +122,7 @@ export function ThreadPage() {
           </>
         )}
       </main>
+      <TabBar current="thread" />
     </div>
   );
 }

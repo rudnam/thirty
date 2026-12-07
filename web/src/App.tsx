@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api, ApiError, errorMessage, type Me } from './api';
 import { AuthForm } from './components/AuthForm';
-import { LanguagePicker } from './components/LanguagePicker';
+import { LanguageSwitch } from './components/LanguagePicker';
 import { ResetPasswordForm } from './components/ResetPasswordForm';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { ThreadPage } from './features/thread/ThreadPage';
@@ -121,7 +121,7 @@ export function App() {
   return (
     <div className="outside">
       <header className="outside-bar">
-        <LanguagePicker />
+        <LanguageSwitch />
       </header>
       <main className="outside-page">
         <a className="wordmark" href="/">

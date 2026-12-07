@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="the_thread">履歴</string>
-    <string name="settings">設定</string>
     <string name="back">戻る</string>
     <string name="cancel">キャンセル</string>
 
@@ -13,7 +11,8 @@
     <string name="what_placeholder">ひとつだけ書く</string>
     <string name="again">もう一度</string>
     <string name="again_hint">最近やったことから選べます。</string>
-    <string name="next_when">次へ: いつ</string>
+    <string name="start_now">いますぐはじめる</string>
+    <string name="later_today">今日のあとで</string>
     <string name="when_question">いつ？</string>
     <string name="pick_a_time">時刻を選ぶ</string>
     <string name="when_quiet">その時間にお知らせします。</string>
@@ -26,7 +25,6 @@
     <string name="begin">はじめる</string>
     <string name="thirty_min">30分</string>
     <string name="change">変更</string>
-    <string name="move_to_tomorrow">明日にまわす</string>
 
     <string name="from_yesterday">%1$s（昨日から）</string>
     <string name="left">残り</string>
@@ -50,10 +48,22 @@
     <string name="skip">スキップ</string>
     <string name="add_line">メモを書く</string>
     <string name="edit_line">メモを編集</string>
-    <plurals name="month_count">
-        <item quantity="other">%2$d日中%1$d日</item>
-    </plurals>
-    <string name="read_the_thread">履歴</string>
     <string name="moved">明日にまわしました。</string>
     <string name="see_you_tomorrow">明日の予定に入りました。</string>
+    <string name="done_for_today">今日はここまで。</string>
+    <string name="tomorrow_again">また明日ひとつ選びましょう。</string>
+    <plurals name="month_count_this_month">
+        <item quantity="other">今月は%2$d日中%1$d日。</item>
+    </plurals>
+    <string name="see_the_thread">履歴を見る</string>
+    <string name="planned_for">%1$sに予定しています。その時間にお知らせします。</string>
+    <string name="start_now_anyway">いますぐはじめる</string>
+    <string name="how_it_goes">準備ができたらスタート。30分のあと、必要ならメモを残せます。</string>
+    <string name="keeps_running">バックグラウンドで進行中</string>
+    <string name="keeps_running_long">タイマーは止まらずに続きます。いつでも戻れます。</string>
+    <string name="running_left">進行中 · 残り%1$s</string>
+    <string name="running_past">進行中 · %1$s</string>
+    <string name="running_paused_left">一時停止中 · 残り%1$s</string>
+    <string name="back_to_session">セッションに戻る</string>
+    <string name="minutes_of_thirty">30分のうち%1$d分</string>
 </resources>

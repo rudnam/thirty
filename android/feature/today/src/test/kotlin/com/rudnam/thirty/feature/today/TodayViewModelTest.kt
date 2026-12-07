@@ -70,9 +70,11 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun `one tap on a past choice goes straight to when, and tapping a moment twice leaves it open`() = runTest {
+    fun `one tap on a past choice fills it in, and tapping a moment twice leaves it open`() = runTest {
         val vm = viewModel()
         vm.again("Walk, no phone")
+        assertEquals(TodayScreen.What, vm.state.value.screen)
+        vm.askWhen()
         assertEquals(TodayScreen.When, vm.state.value.screen)
         vm.pickWhen(When.At(Moment.Lunch))
         vm.pickWhen(When.At(Moment.Lunch))
@@ -142,19 +144,20 @@ class TodayViewModelTest {
     }
 
     @Test
-    fun `moving to tomorrow leaves today calm, and tomorrow starts chosen`() = runTest {
+    fun `start now chooses and begins at once, for any time today`() = runTest {
         val vm = viewModel()
-        vm.again("Call Lola")
-        vm.choose()
-        vm.moveToTomorrow()
-        assertEquals(TodayScreen.Moved, vm.state.value.screen)
+        vm.startNow()
+        assertEquals(TodayScreen.What, vm.state.value.screen) // nothing typed yet
 
-        clock.advance(minutes = 24 * 60)
-        vm.tick()
-        val s = vm.state.value
-        assertEquals(Samples.today.plusDays(1), s.today)
-        assertEquals(TodayScreen.Chosen, s.screen)
-        assertEquals(Samples.today, s.day?.rolledFrom)
+        vm.again("Call Lola")
+        assertEquals(TodayScreen.What, vm.state.value.screen) // one tap fills it in
+        assertEquals("Call Lola", vm.state.value.draft)
+        vm.startNow()
+        val day = vm.state.value.day!!
+        assertEquals("Call Lola", day.target)
+        assertEquals(When.AnyTime, day.at)
+        assertEquals(Status.Running, day.status)
+        assertEquals(TodayScreen.Session, vm.state.value.screen)
     }
 
     @Test

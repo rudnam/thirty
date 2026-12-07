@@ -60,6 +60,7 @@ internal fun TodayDestination(
     val actions = object : TodayActions by viewModel {
         override fun choose() = if (state.draftAt != When.AnyTime) askFirst(viewModel::choose)() else viewModel.choose()
         override fun begin() = askFirst(viewModel::begin)()
+        override fun startNow() = askFirst(viewModel::startNow)()
     }
     TodayScreen(state, actions, now, onThread, onSettings, banners)
 }

@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="back">戻る</string>
     <string name="today">今日</string>
     <plurals name="month_count">
         <item quantity="other">%2$d日中%1$d日</item>
@@ -8,6 +7,7 @@
     <string name="bars_said">ひと月の毎日を、かけた時間の長さの棒で表しています</string>
     <string name="empty_title">まだ履歴はありません。</string>
     <string name="empty_body">完了した日の記録がここに並びます。</string>
+    <string name="thread_title">履歴</string>
     <string name="edit_line_title">%1$sのメモ</string>
     <string name="edit_line_placeholder">やったことや気づいたことなど。</string>
     <string name="keep_it">保存</string>

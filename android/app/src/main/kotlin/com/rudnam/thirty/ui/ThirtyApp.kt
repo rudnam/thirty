@@ -1,11 +1,8 @@
 package com.rudnam.thirty.ui
 
-import androidx.compose.animation.core.EaseOut
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -35,6 +32,7 @@ import com.rudnam.thirty.core.designsystem.component.PrimaryButton
 import com.rudnam.thirty.core.designsystem.component.SecondaryButton
 import com.rudnam.thirty.core.model.AppUpdate
 import com.rudnam.thirty.core.model.Me
+import com.rudnam.thirty.core.ui.Tab
 import com.rudnam.thirty.core.ui.openWeb
 import com.rudnam.thirty.feature.thread.navigation.ThreadRoute
 import com.rudnam.thirty.feature.thread.navigation.threadScreen
@@ -87,22 +85,31 @@ fun ThirtyApp(
         signUpNext = false
     }
 
+    // The tabs: today stays at the bottom of the stack, so Back from the thread or the settings returns to it.
+    val toTab: (Tab) -> Unit = { tab ->
+        when (tab) {
+            Tab.Today -> nav.popBackStack(TodayRoute, inclusive = false)
+            Tab.Thread -> nav.navigate(ThreadRoute) { popUpTo(TodayRoute); launchSingleTop = true }
+            Tab.Settings -> nav.navigate(SettingsRoute) { popUpTo(TodayRoute); launchSingleTop = true }
+        }
+    }
+
     // Where the app starts, fixed when it opens; after that it follows the session by navigating.
     val start = remember { if (signedIn) TodayRoute else SignInRoute() }
     NavHost(
         nav,
         startDestination = start,
         modifier = Modifier.fillMaxSize(),
-        // A page opened over another slides in a little from the right, and back out to it.
-        enterTransition = { fadeIn(tween(220, delayMillis = 60)) + slideInHorizontally(tween(320, easing = EaseOut)) { it / 12 } },
+        // Today, the thread and the settings are tabs, side by side: one fades into the next.
+        enterTransition = { fadeIn(tween(220, delayMillis = 60)) },
         exitTransition = { fadeOut(tween(120)) },
         popEnterTransition = { fadeIn(tween(220, delayMillis = 60)) },
-        popExitTransition = { fadeOut(tween(160)) + slideOutHorizontally(tween(260, easing = EaseOut)) { it / 12 } },
+        popExitTransition = { fadeOut(tween(120)) },
     ) {
         signInScreen()
         todayScreen(
-            onThread = { nav.navigate(ThreadRoute) },
-            onSettings = { nav.navigate(SettingsRoute) },
+            onThread = { toTab(Tab.Thread) },
+            onSettings = { toTab(Tab.Settings) },
             banners = {
                 Banners(
                     state,
@@ -112,8 +119,8 @@ fun ThirtyApp(
                 )
             },
         )
-        threadScreen(onBack = { nav.popBackStack() })
-        settingsScreen(onBack = { nav.popBackStack() }, onLeaveDemo = leaveDemo)
+        threadScreen(onTab = toTab)
+        settingsScreen(onTab = toTab, onLeaveDemo = leaveDemo)
     }
 }
 

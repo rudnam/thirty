@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="back">Back</string>
     <string name="today">Today</string>
     <plurals name="month_count">
         <item quantity="one">%1$d of %2$d day</item>
@@ -9,6 +8,7 @@
     <string name="bars_said">Each day of the month as a bar, as tall as the time it took</string>
     <string name="empty_title">No history yet.</string>
     <string name="empty_body">Your finished days will show up here.</string>
+    <string name="thread_title">History</string>
     <string name="edit_line_title">Note for %1$s</string>
     <string name="edit_line_placeholder">A quick note about how it went.</string>
     <string name="keep_it">Save</string>

@@ -12,14 +12,15 @@ test('the introduction page opens a demo with sample data', async ({ page }) => 
 
   // It's a real account: today can be chosen.
   await page.getByRole('button', { name: 'Walk, no phone' }).click();
+  await page.getByRole('button', { name: 'Later today' }).click();
   await page.getByRole('button', { name: 'Any time today' }).click();
   await expect(page.getByRole('heading', { name: 'Walk, no phone' })).toBeVisible();
   await expect(page.getByRole('note')).toContainText('This is a demo with sample data.');
 
   // The thread is full.
-  await page.getByRole('link', { name: 'History' }).click();
+  await page.getByRole('link', { name: 'Thread', exact: true }).click();
   await expect(page.getByText('Walked to the river. The water was louder than I remembered.')).toBeVisible();
-  await page.getByRole('link', { name: 'Back' }).click();
+  await page.getByRole('link', { name: 'Today', exact: true }).click();
 
   // From the demo to an account of one's own.
   await page.getByRole('button', { name: 'Create your account' }).click();

@@ -3,7 +3,7 @@
 // (android/feature/today), moment for moment and word for word.
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Day } from '../../api';
-import { Chip, EmberDot, Hairline, IconLink, icons, Primary, Quiet } from '../../components/ui';
+import { Chip, EmberDot, Hairline, IconLink, icons, Primary, Quiet, TabBar } from '../../components/ui';
 import { t, tn } from '../../i18n';
 import { href } from '../../router';
 import { skipLine, usePrefs } from '../settings/prefs';
@@ -27,7 +27,7 @@ function useNow(every: number): number {
   return now;
 }
 
-type Screen = 'loading' | 'what' | 'when' | 'chosen' | 'session' | 'line' | 'finished' | 'moved';
+type Screen = 'loading' | 'what' | 'when' | 'chosen' | 'session' | 'running' | 'line' | 'finished' | 'moved';
 
 export function TodayPage({ banners }: { banners?: ReactNode }) {
   const { days, loaded, problem } = useDays();
@@ -39,6 +39,8 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
   const [changing, setChanging] = useState(false);
   const [lineDraft, setLineDraft] = useState('');
   const [editingLine, setEditingLine] = useState(false);
+  // The session screen left while the time runs on.
+  const [away, setAway] = useState(false);
 
   const stored = current(days, dateOf(Date.now()));
   const running = stored?.status === 'running';
@@ -67,7 +69,7 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
   if (!loaded) screen = 'loading';
   else if (!day || changing) screen = askingWhen ? 'when' : 'what';
   else if (day.status === 'set') screen = 'chosen';
-  else if (isStarted(day.status)) screen = 'session';
+  else if (isStarted(day.status)) screen = away ? 'running' : 'session';
   else if (day.status === 'done') screen = editingLine || (!day.line && prefs.lineSkipped !== day.date) ? 'line' : 'finished';
   else screen = 'moved';
 
@@ -86,11 +88,17 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
     draftAt,
     changing,
     setDraft: (s: string) => setDraft(s.replace(/\n/g, ' ').slice(0, MAX_TARGET_LENGTH)),
-    again: (target: string) => {
-      setDraft(target);
-      setAskingWhen(true);
-    },
+    // One tap fills it in; then start now, or set it for later.
+    again: (target: string) => setDraft(target),
     askWhen: () => draft.trim() && setAskingWhen(true),
+    startNow: () => {
+      if (!draft.trim()) return;
+      const on = changing ? date : today;
+      setAway(false);
+      act({ type: 'choose', date: on, target: draft, at: '' });
+      act({ type: 'start', date: on });
+      resetChoosing();
+    },
     pickWhen: (at: When) => setDraftAt((was) => (was === at ? '' : at)),
     back: () => (askingWhen ? setAskingWhen(false) : resetChoosing()),
     choose: () => {
@@ -128,6 +136,10 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
           recent={recent}
           problem={problem}
           banners={banners}
+          onBegin={() => {
+            setAway(false);
+            act({ type: 'start', date: day!.date });
+          }}
           onChange={() => {
             setDraft(day!.target);
             setDraftAt(day!.at);
@@ -137,7 +149,9 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
         />
       );
     case 'session':
-      return <Session day={day!} today={today} now={now} />;
+      return <Session day={day!} today={today} now={now} onLeave={() => setAway(true)} />;
+    case 'running':
+      return <Running day={day!} today={today} now={now} onOpen={() => setAway(false)} />;
     case 'line':
       return (
         <Line
@@ -166,7 +180,6 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
         <Finished
           day={day!}
           today={today}
-          recent={recent}
           onPurpose={month?.onPurpose ?? 0}
           counted={month?.counted ?? 0}
           onEditLine={() => {
@@ -183,13 +196,11 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
 
 // ---------- the frame every moment shares ----------
 
-/** The date on the left; the thread and the settings on the right. */
+/** The date. The tabs at the bottom are the way to the thread and the settings. */
 function DateBar({ today }: { today: string }) {
   return (
     <header className="bar">
       <span className="eyebrow bar-date">{longDate(today)}</span>
-      <IconLink path={icons.thread} label={t('History')} href={href('thread')} />
-      <IconLink path={icons.settings} label={t('Settings')} href={href('settings')} />
     </header>
   );
 }
@@ -204,11 +215,17 @@ function BackBar({ today, onBack, close }: { today: string; onBack: () => void; 
   );
 }
 
-function Frame({ bar, children, className = '' }: { bar: ReactNode; children: ReactNode; className?: string }) {
+/**
+ * A moment of the day. Tabs only where the day is at rest (choosing, chosen,
+ * done, moved); the steps in between (when, the half hour, the line) have
+ * a way back instead, and nothing else to wander into.
+ */
+function Frame({ bar, children, className = '', tabs }: { bar: ReactNode; children: ReactNode; className?: string; tabs?: boolean }) {
   return (
     <div className={`frame ${className}`}>
       {bar}
       <main className="frame-body">{children}</main>
+      {tabs && <TabBar current="today" />}
     </div>
   );
 }
@@ -235,8 +252,10 @@ function RecentThread({ recent }: { recent: { date: string; day?: Day }[] }) {
   );
 }
 
+/** "34 min done"; under thirty, plainly "12 of 30 minutes". */
 function minutesDone(day: Day): string {
   const n = Math.max(1, Math.floor(day.elapsed_ms / 60_000));
+  if (day.elapsed_ms < SESSION_MS) return t('{n} of 30 minutes', { n });
   return tn(n, '{n} min done', '{n} min done');
 }
 
@@ -252,6 +271,7 @@ interface Choosing {
   pickWhen: (at: When) => void;
   back: () => void;
   choose: () => void;
+  startNow: () => void;
 }
 
 function What(props: Choosing & { today: string; now: number; chosenBefore: string[]; problem: Problem | null; banners?: ReactNode }) {
@@ -262,10 +282,10 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
     : hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');
   function submit(e: FormEvent) {
     e.preventDefault();
-    props.askWhen();
+    props.startNow();
   }
   return (
-    <Frame bar={changing ? <BackBar today={today} onBack={props.back} close /> : <DateBar today={today} />}>
+    <Frame bar={changing ? <BackBar today={today} onBack={props.back} close /> : <DateBar today={today} />} tabs={!changing}>
       <form key="what" className="moment" onSubmit={submit}>
         {banners}
         <div className="moment-top" />
@@ -280,7 +300,7 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
           value={draft}
           maxLength={MAX_TARGET_LENGTH}
           autoComplete="off"
-          enterKeyHint="next"
+          enterKeyHint="go"
           autoFocus={!again.length}
           onChange={(e) => props.setDraft(e.target.value)}
         />
@@ -306,9 +326,14 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
         )}
         <ProblemText problem={problem} />
         <div className="moment-bottom" />
-        <Primary type="submit" disabled={!draft.trim()}>
-          {t('Next: when')}
+        <Primary type="submit" disabled={!draft.trim()} trailing={t('30 min')}>
+          {t('Start now')}
         </Primary>
+        <div className="quiet-row">
+          <Quiet onClick={props.askWhen} disabled={!draft.trim()}>
+            {t('Later today')}
+          </Quiet>
+        </div>
       </form>
     </Frame>
   );
@@ -371,46 +396,50 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
 // ---------- chosen, waiting ----------
 
 function Chosen({
-  day, today, now, moments, recent, problem, banners, onChange,
+  day, today, now, moments, recent, problem, banners, onBegin, onChange,
 }: {
   day: Day; today: string; now: number; moments: Moments; recent: { date: string; day?: Day }[];
-  problem: Problem | null; banners?: ReactNode; onChange: () => void;
+  problem: Problem | null; banners?: ReactNode; onBegin: () => void; onChange: () => void;
 }) {
   const time = whenTime(day.at, moments);
   const label = whenText(day.at, moments);
   const at = time ? atTime(day.date, time) : null;
+  // Set for later: say so plainly, and that starting now is fine too.
+  const later = label && at !== null && at > now;
+  // On a first day there's nothing to read back yet: the day sits a third of the way down, with a word on how it goes.
+  const firstDay = !recent.some((r) => r.day?.status === 'done');
   return (
-    <Frame bar={<DateBar today={today} />}>
-      <div key="chosen" className="moment">
+    <Frame bar={<DateBar today={today} />} tabs>
+      <div key="chosen" className={firstDay ? 'moment first-day' : 'moment'}>
         {banners}
-        <div className="recent-area">
-          <RecentThread recent={recent} />
-        </div>
+        {firstDay ? (
+          <div className="moment-top" />
+        ) : (
+          <div className="recent-area">
+            <RecentThread recent={recent} />
+          </div>
+        )}
         <p className="eyebrow">{day.rolled_from ? t('Carried over from yesterday') : t('Today')}</p>
         <h1 className="display">{day.target}</h1>
-        {label && (
+        {later ? (
           <p className="when-line">
-            <span>{label}</span>
-            {at !== null && at > now && (
-              <>
-                <span className="faint" aria-hidden="true">
-                  {'  ·  '}
-                </span>
-                <span className="ember-text">{inDuration(at - now)}</span>
-              </>
-            )}
+            {t('Planned for {when}.', { when: label })}
+            <span className="block faint">{inDuration(at! - now)}</span>
           </p>
+        ) : (
+          label && <p className="when-line">{label}</p>
         )}
+        {firstDay && <p className="hint how-it-goes">{t('Begin when you’re ready: thirty minutes, then one line if you like.')}</p>}
         <div className="actions">
-          <Primary onClick={() => act({ type: 'start', date: day.date })} trailing={t('30 min')}>
-            {t('Begin')}
+          <Primary onClick={onBegin} trailing={t('30 min')}>
+            {later ? t('Start now anyway') : t('Begin')}
           </Primary>
           <div className="quiet-row">
             <Quiet onClick={onChange}>{t('Change')}</Quiet>
-            <Quiet onClick={() => act({ type: 'rollover', date: day.date })}>{t('Move to tomorrow')}</Quiet>
           </div>
           <ProblemText problem={problem} />
         </div>
+        {firstDay && <div className="moment-bottom" />}
       </div>
     </Frame>
   );
@@ -419,7 +448,7 @@ function Chosen({
 // ---------- the half hour ----------
 
 /** The session is dark whatever the theme: quiet, nothing but the time and one hairline. */
-function Session({ day, today, now }: { day: Day; today: string; now: number }) {
+function Session({ day, today, now, onLeave }: { day: Day; today: string; now: number; onLeave: () => void }) {
   const running = day.status === 'running';
   const paused = day.status === 'paused';
   const up = day.status === 'timeup';
@@ -499,21 +528,25 @@ function Session({ day, today, now }: { day: Day; today: string; now: number }) 
   const start = () => act({ type: 'start', date });
   const pause = () => act({ type: 'pause', date });
   const finish = () => act({ type: 'finish', date });
-  const tomorrow = () => act({ type: 'rollover', date });
   if (up) [main, quiet] = [{ label: t('Done'), run: finish }, [{ label: t('Keep going'), run: start }]];
   else if (running && past) [main, quiet] = [{ label: t('Done'), run: finish }, [{ label: t('Pause'), run: pause }]];
   else if (running) [main, quiet] = [{ label: t('Pause'), run: pause }, [{ label: t('Finish early'), run: finish }]];
   else
     [main, quiet] = [
       { label: t('Resume'), run: start },
-      [
-        { label: pastFloor(day) ? t('Done') : t('Finish early'), run: finish },
-        { label: t('Move to tomorrow'), run: tomorrow },
-      ],
+      [{ label: pastFloor(day) ? t('Done') : t('Finish early'), run: finish }],
     ];
 
   return (
-    <Frame bar={<div className="bar" />} className="dark session">
+    <Frame
+      bar={
+        <header className="bar">
+          <IconLink path={icons.back} label={t('Back')} onClick={onLeave} />
+          <span className="meta keeps-running">{t('Keeps running')}</span>
+        </header>
+      }
+      className="dark session"
+    >
       <div key="session" className="moment">
         <div className="moment-top session-top" />
         <p className="eyebrow faint">{day.date !== today ? t('{target}, from yesterday', { target: day.target }) : day.target}</p>
@@ -537,6 +570,35 @@ function Session({ day, today, now }: { day: Day; today: string; now: number }) 
             </Quiet>
           ))}
         </div>
+      </div>
+    </Frame>
+  );
+}
+
+/** The half hour, left running: what it is, the time, and the way back to it. */
+function Running({ day, today, now, onOpen }: { day: Day; today: string; now: number; onOpen: () => void }) {
+  const up = day.status === 'timeup';
+  const paused = day.status === 'paused';
+  const past = pastFloor(day) && !up;
+  const state = up
+    ? t('Thirty minutes')
+    : paused
+      ? t('Paused · {time} left', { time: clock(remaining(day, now)) })
+      : past
+        ? t('Running · {time}', { time: clockUp(elapsed(day, now)) })
+        : t('Running · {time} left', { time: clock(remaining(day, now)) });
+  return (
+    <Frame bar={<DateBar today={today} />} tabs>
+      <div className="moment">
+        <div className="moment-top" />
+        <p className={paused ? 'eyebrow with-dot paused-dot' : 'eyebrow with-dot'}>
+          <EmberDot />
+          {state}
+        </p>
+        <h1 className="display">{day.target}</h1>
+        <p className="hint keeps-running-long">{t('Keeps running. Come back any time.')}</p>
+        <div className="moment-bottom" />
+        <Primary onClick={onOpen}>{t('Back to the session')}</Primary>
       </div>
     </Frame>
   );
@@ -611,34 +673,41 @@ function Line({
   );
 }
 
+/** After the half hour and the line: plainly done, what it was, and what comes next. */
 function Finished({
-  day, today, recent, onPurpose, counted, onEditLine,
+  day, today, onPurpose, counted, onEditLine,
 }: {
-  day: Day; today: string; recent: { date: string; day?: Day }[]; onPurpose: number; counted: number; onEditLine: () => void;
+  day: Day; today: string; onPurpose: number; counted: number; onEditLine: () => void;
 }) {
   return (
-    <Frame bar={<DateBar today={today} />}>
-      <div key="finished" className="moment">
-        <div className="recent-area">
-          <RecentThread recent={recent} />
-        </div>
+    <Frame bar={<DateBar today={today} />} tabs>
+      <div key="finished" className="moment finished">
+        <div className="moment-top" />
         <p className="eyebrow with-dot">
           <EmberDot />
           {minutesDone(day)}
         </p>
-        <h1 className="display">{day.target}</h1>
+        <h1 className="display">{t('Done for today.')}</h1>
+        <p className="done-target">{day.target}</p>
         {day.line && <p className="words today-line">{day.line}</p>}
-        <div className="edit-line">
+        <p className="next muted">
+          {t('Pick one thing again tomorrow.')}
+          {counted > 0 && (
+            <>
+              <br />
+              {tn(counted, '{n} of {total} day this month.', '{n} of {total} days this month.', {
+                n: onPurpose,
+                total: counted,
+              })}
+            </>
+          )}
+        </p>
+        <div className="moment-bottom" />
+        <a className="primary" href={href('thread')}>
+          {t('See history')}
+        </a>
+        <div className="quiet-row">
           <Quiet onClick={onEditLine}>{day.line ? t('Edit note') : t('Add a note')}</Quiet>
-        </div>
-        <div className="month-foot">
-          <span className="muted">
-            {counted > 0 &&
-              tn(counted, '{n} of {total} day', '{n} of {total} days', { n: onPurpose, total: counted })}
-          </span>
-          <a className="link-ink" href={href('thread')}>
-            {t('History')}
-          </a>
         </div>
       </div>
     </Frame>
@@ -647,7 +716,7 @@ function Finished({
 
 function Moved({ day, today }: { day: Day; today: string }) {
   return (
-    <Frame bar={<DateBar today={today} />}>
+    <Frame bar={<DateBar today={today} />} tabs>
       <div key="moved" className="moment moved">
         <div className="moment-top" />
         <p className="eyebrow">{t('Today')}</p>
