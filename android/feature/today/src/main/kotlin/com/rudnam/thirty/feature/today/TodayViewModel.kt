@@ -129,6 +129,9 @@ interface TodayActions {
     /** One tap on something chosen before: straight on to when. */
     fun again(target: String)
     fun askWhen()
+
+    /** Chooses what's typed, for any time today, and begins the half hour at once. */
+    fun startNow() {}
     fun pickWhen(at: When)
 
     /** From when back to what, or out of changing. */
@@ -138,7 +141,6 @@ interface TodayActions {
     fun begin()
     fun pause()
     fun finish()
-    fun moveToTomorrow()
     fun setLine(text: String)
     fun keepLine()
     fun skipLine()
@@ -204,7 +206,8 @@ class TodayViewModel @Inject constructor(
 
     override fun setDraft(text: String) = local.update { it.copy(draft = text.replace('\n', ' ').take(MAX_TARGET_LENGTH)) }
 
-    override fun again(target: String) = local.update { it.copy(draft = target, askingWhen = true) }
+    // One tap fills it in; then start now, or set it for later.
+    override fun again(target: String) = local.update { it.copy(draft = target) }
 
     override fun askWhen() {
         if (local.value.draft.isNotBlank()) local.update { it.copy(askingWhen = true) }
@@ -222,6 +225,17 @@ class TodayViewModel @Inject constructor(
         val on = if (l.changing) date else today.value
         local.update { Local(fetched = it.fetched, problem = it.problem) }
         act(DayAction.Choose(on, l.draft, l.draftAt))
+    }
+
+    override fun startNow() {
+        val l = local.value
+        if (l.draft.isBlank()) return
+        val on = if (l.changing) date else today.value
+        local.update { Local(fetched = it.fetched, problem = it.problem) }
+        viewModelScope.launch {
+            days.act(DayAction.Choose(on, l.draft, When.AnyTime))
+            days.act(DayAction.Start(on))
+        }
     }
 
     override fun change() {
@@ -243,7 +257,6 @@ class TodayViewModel @Inject constructor(
 
     override fun finish() = act(DayAction.Finish(date))
 
-    override fun moveToTomorrow() = act(DayAction.Rollover(date))
 
     override fun setLine(text: String) = local.update { it.copy(lineDraft = text.replace('\n', ' ').take(MAX_LINE_LENGTH)) }
 

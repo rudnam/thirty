@@ -64,9 +64,9 @@ export function Primary({
 }
 
 /** A text-only action, grey. */
-export function Quiet({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+export function Quiet({ children, onClick, disabled }: { children: ReactNode; onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" className="quiet" onClick={onClick}>
+    <button type="button" className="quiet" onClick={onClick} disabled={disabled}>
       {children}
     </button>
   );

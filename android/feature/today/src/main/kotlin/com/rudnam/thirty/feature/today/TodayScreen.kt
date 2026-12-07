@@ -319,7 +319,7 @@ private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone:
                 onValueChange = actions::setDraft,
                 placeholder = stringResource(R.string.what_placeholder),
                 style = MaterialTheme.typography.headlineSmall,
-                onDone = actions::askWhen,
+                onDone = actions::startNow,
             )
             if (state.again.isNotEmpty() && !state.changing) {
                 Spacer(Modifier.height(36.dp))
@@ -339,7 +339,11 @@ private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone:
             }
             Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
         }
-        PrimaryButton(stringResource(R.string.next_when), actions::askWhen, Modifier.fillMaxWidth(), enabled = state.canGoOn)
+        PrimaryButton(stringResource(R.string.start_now), actions::startNow, Modifier.fillMaxWidth(), enabled = state.canGoOn, trailing = stringResource(R.string.thirty_min))
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            LinkButton(stringResource(R.string.later_today), actions::askWhen, quiet = true, enabled = state.canGoOn)
+        }
     }
 }
 
@@ -442,7 +446,6 @@ private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zon
         Spacer(Modifier.height(6.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
             LinkButton(stringResource(R.string.change), actions::change, quiet = true)
-            LinkButton(stringResource(R.string.move_to_tomorrow), actions::moveToTomorrow, quiet = true)
         }
         if (firstDay) Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
     }
@@ -543,7 +546,6 @@ private fun Session(state: TodayUiState, actions: TodayActions, now: Instant) {
                     Spacer(Modifier.height(6.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
                         LinkButton(stringResource(if (day.pastFloor) R.string.done else R.string.finish_early), actions::finish, quiet = true)
-                        LinkButton(stringResource(R.string.move_to_tomorrow), actions::moveToTomorrow, quiet = true)
                     }
                 }
             }

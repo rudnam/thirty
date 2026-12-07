@@ -41,7 +41,6 @@ class TodayScreenshotTest {
         override fun begin() {}
         override fun pause() {}
         override fun finish() {}
-        override fun moveToTomorrow() {}
         override fun setLine(text: String) {}
         override fun keepLine() {}
         override fun skipLine() {}

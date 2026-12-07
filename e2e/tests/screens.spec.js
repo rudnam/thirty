@@ -41,7 +41,7 @@ for (const [name, viewport] of [
     await shot('02-choose');
 
     await page.getByRole('textbox', { name: 'What will you do on purpose today?' }).fill('Call Lola');
-    await page.getByRole('button', { name: 'Next: when' }).click();
+    await page.getByRole('button', { name: 'Later today' }).click();
     await page.getByRole('button', { name: 'After work 6:00 pm' }).click();
     await expect(page.getByRole('button', { name: 'Set for After work · 6:00 pm' })).toBeVisible();
     await shot('03-when');
@@ -118,7 +118,7 @@ for (const [name, viewport] of [
   });
 }
 
-test('the day in Japanese, chosen and moved, at phone width', async ({ page }) => {
+test('the day in Japanese, chosen and paused, at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   const shot = async (label) => {
     await page.mouse.move(0, 0); // nothing hovered
@@ -133,17 +133,15 @@ test('the day in Japanese, chosen and moved, at phone width', async ({ page }) =
   await expect(page.getByText('しんどい日は、ワンタップで。')).toBeVisible();
   await shot('20-choose-ja');
   await page.getByRole('textbox', { name: '今日、意識してやることは？' }).fill('ロラに電話する');
-  await page.getByRole('button', { name: '次へ: いつ' }).click();
+  await page.getByRole('button', { name: '今日のあとで' }).click();
   await page.getByRole('button', { name: /^仕事のあと/ }).click();
   await shot('21-when-ja');
   await page.getByRole('button', { name: '仕事のあと · 18:00に設定' }).click();
   await expect(page.getByText('あと9時間55分')).toBeVisible();
   await shot('22-chosen-ja');
-  await page.getByRole('button', { name: 'はじめる 30分' }).click();
+  await page.getByRole('button', { name: 'いますぐはじめる 30分' }).click();
   await page.clock.fastForward('05:50');
   await shot('23-running-ja');
   await page.getByRole('button', { name: '一時停止' }).click();
-  await page.getByRole('button', { name: '明日にまわす' }).click();
-  await expect(page.getByText('明日にまわしました。それで大丈夫。')).toBeVisible();
-  await shot('24-moved-ja');
+  await shot('24-paused-ja');
 });

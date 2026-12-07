@@ -11,7 +11,8 @@
     <string name="what_placeholder">ひとつだけ。小さくていい。</string>
     <string name="again">もう一度</string>
     <string name="again_hint">しんどい日は、ワンタップで。</string>
-    <string name="next_when">次へ: いつ</string>
+    <string name="start_now">いますぐはじめる</string>
+    <string name="later_today">今日のあとで</string>
     <string name="when_question">いつ？</string>
     <string name="pick_a_time">時刻を選ぶ</string>
     <string name="when_quiet">その時までは静かにしています。</string>
@@ -24,7 +25,6 @@
     <string name="begin">はじめる</string>
     <string name="thirty_min">30分</string>
     <string name="change">変更</string>
-    <string name="move_to_tomorrow">明日にまわす</string>
 
     <string name="from_yesterday">%1$s（昨日から）</string>
     <string name="left">残り</string>

@@ -17,7 +17,7 @@ test('choose, when, the half hour, one line, and the thread', async ({ page }) =
   await expect(page.getByText('Sunday, December 6')).toBeVisible();
   await expect(page.getByText('Good morning')).toBeVisible();
   await what(page).fill('Call Lola');
-  await page.getByRole('button', { name: 'Next: when' }).click();
+  await page.getByRole('button', { name: 'Later today' }).click();
 
   // When: after work, at its default time.
   await expect(page.getByRole('heading', { name: 'When?' })).toBeVisible();
@@ -55,7 +55,6 @@ test('choose, when, the half hour, one line, and the thread', async ({ page }) =
   await expect(page.getByText('paused', { exact: true })).toBeVisible();
   await page.clock.fastForward('10:00');
   await expect(timer).toHaveText('24:10');
-  await expect(page.getByRole('button', { name: 'Move to tomorrow' })).toBeVisible();
   // A reload keeps it: the day is in this browser and on the server.
   await page.reload();
   await expect(timer).toHaveText('24:10');
@@ -113,10 +112,10 @@ test('choose, when, the half hour, one line, and the thread', async ({ page }) =
 test('skipping the line still counts, and a line can be added later', async ({ page }) => {
   await pinClock(page);
   await signUp(page);
+  // Chosen and started at once: Enter is "Start now".
   await what(page).fill('Stretch');
   await what(page).press('Enter');
-  await page.getByRole('button', { name: 'Any time today' }).click();
-  await page.getByRole('button', { name: 'Begin 30 min' }).click();
+  await expect(page.getByRole('timer')).toHaveText('30:00');
   await page.clock.fastForward('12:00');
   await page.getByRole('button', { name: 'Finish early' }).click();
   await expect(page.getByText('12 of 30 minutes')).toBeVisible();
@@ -131,7 +130,7 @@ test('skipping the line still counts, and a line can be added later', async ({ p
   await expect(page.getByRole('button', { name: 'Change the line' })).toBeVisible();
 });
 
-test('one tap reuses a past choice, and a day can move to tomorrow', async ({ page }) => {
+test('one tap reuses a past choice, set for later, and changed', async ({ page }) => {
   await pinClock(page);
   await signUp(page);
   await seedDays(page);
@@ -139,6 +138,8 @@ test('one tap reuses a past choice, and a day can move to tomorrow', async ({ pa
 
   await expect(page.getByText('One tap is enough on a hard day.')).toBeVisible();
   await page.getByRole('button', { name: 'Sketch', exact: true }).click();
+  await expect(what(page)).toHaveValue('Sketch');
+  await page.getByRole('button', { name: 'Later today' }).click();
   await expect(page.getByRole('heading', { name: 'When?' })).toBeVisible();
   await expect(page.getByText('Sketch', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Pick a time' }).click();
@@ -154,26 +155,12 @@ test('one tap reuses a past choice, and a day can move to tomorrow', async ({ pa
   await page.getByRole('button', { name: 'Change' }).click();
   await expect(page.getByText('Something else today')).toBeVisible();
   await what(page).fill('Guitar');
-  await page.getByRole('button', { name: 'Next: when' }).click();
+  await page.getByRole('button', { name: 'Later today' }).click();
   await page.getByRole('button', { name: 'Set for 7:30 pm' }).click();
   await expect(page.getByRole('heading', { name: 'Guitar' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Move to tomorrow' }).click();
-  await expect(page.getByText('Moved to tomorrow. That’s allowed.')).toBeVisible();
-  await expect(page.getByText('See you tomorrow.')).toBeVisible();
-  await expect
-    .poll(async () => {
-      const { days } = await (await page.request.get('/api/days')).json();
-      const tomorrow = days.find((d) => d.date === '2026-12-07');
-      return [days.find((d) => d.date === TODAY)?.status, tomorrow?.target, tomorrow?.rolled_from, tomorrow?.at];
-    })
-    .toEqual(['rolled', 'Guitar', TODAY, '19:30']);
-
-  // Tomorrow, it's waiting, carried over.
-  await page.clock.fastForward('24:00:00');
-  await page.reload();
-  await expect(page.getByText('Today, carried over from yesterday')).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Guitar' })).toBeVisible();
+  // No way to push it to tomorrow: a day not done is simply a dot.
+  await expect(page.getByRole('button', { name: 'Move to tomorrow' })).toHaveCount(0);
 });
 
 test('the thread reads the days back by month, gaps as dots', async ({ page }) => {
@@ -201,11 +188,14 @@ test('a new account has an empty thread', async ({ page }) => {
 test.describe('validation', () => {
   test('nothing goes on without a choice, and a choice is one line of at most 140 characters', async ({ page }) => {
     await signUp(page);
-    const next = page.getByRole('button', { name: 'Next: when' });
-    await expect(next).toBeDisabled();
+    const start = page.getByRole('button', { name: 'Start now 30 min' });
+    const later = page.getByRole('button', { name: 'Later today' });
+    await expect(start).toBeDisabled();
+    await expect(later).toBeDisabled();
     await what(page).fill('   ');
-    await expect(next).toBeDisabled();
+    await expect(start).toBeDisabled();
     await what(page).press('Enter');
+    await expect(page.getByRole('timer')).toHaveCount(0);
     await expect(page.getByRole('heading', { name: 'When?' })).toHaveCount(0);
     await what(page).fill('x'.repeat(200));
     await expect(what(page)).toHaveValue('x'.repeat(140));
@@ -220,7 +210,7 @@ test.describe('validation', () => {
         : route.continue(),
     );
     await what(page).fill('Call Lola');
-    await page.getByRole('button', { name: 'Next: when' }).click();
+    await page.getByRole('button', { name: 'Later today' }).click();
     await page.getByRole('button', { name: 'Any time today' }).click();
     await expect(page.getByRole('alert')).toHaveText("what you'll do must be 1 to 140 characters");
 
@@ -228,7 +218,7 @@ test.describe('validation', () => {
     await page.getByLabel('Language').selectOption('ja');
     await page.getByRole('link', { name: '今日', exact: true }).click();
     await page.getByRole('button', { name: '変更' }).click();
-    await page.getByRole('button', { name: '次へ: いつ' }).click();
+    await page.getByRole('button', { name: '今日のあとで' }).click();
     await page.getByRole('button', { name: /^仕事の前/ }).click();
     await page.getByRole('button', { name: '仕事の前 · 7:30に設定' }).click();
     await expect(page.getByRole('alert')).toHaveText('やることは1〜140文字にしてください');
@@ -255,6 +245,6 @@ test('the named moments follow Settings', async ({ page }) => {
   await page.getByLabel('After work').fill('17:30');
   await page.getByRole('link', { name: 'Today', exact: true }).click();
   await what(page).fill('Walk, no phone');
-  await page.getByRole('button', { name: 'Next: when' }).click();
+  await page.getByRole('button', { name: 'Later today' }).click();
   await expect(page.getByRole('button', { name: 'After work 5:30 pm' })).toBeVisible();
 });

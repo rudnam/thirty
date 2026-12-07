@@ -76,11 +76,17 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
     draftAt,
     changing,
     setDraft: (s: string) => setDraft(s.replace(/\n/g, ' ').slice(0, MAX_TARGET_LENGTH)),
-    again: (target: string) => {
-      setDraft(target);
-      setAskingWhen(true);
-    },
+    // One tap fills it in; then start now, or set it for later.
+    again: (target: string) => setDraft(target),
     askWhen: () => draft.trim() && setAskingWhen(true),
+    startNow: () => {
+      if (!draft.trim()) return;
+      const on = changing ? date : today;
+      setAway(false);
+      act({ type: 'choose', date: on, target: draft, at: '' });
+      act({ type: 'start', date: on });
+      resetChoosing();
+    },
     pickWhen: (at: When) => setDraftAt((was) => (was === at ? '' : at)),
     back: () => (askingWhen ? setAskingWhen(false) : resetChoosing()),
     choose: () => {
@@ -253,6 +259,7 @@ interface Choosing {
   pickWhen: (at: When) => void;
   back: () => void;
   choose: () => void;
+  startNow: () => void;
 }
 
 function What(props: Choosing & { today: string; now: number; chosenBefore: string[]; problem: Problem | null; banners?: ReactNode }) {
@@ -263,7 +270,7 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
     : hour < 12 ? t('Good morning') : hour < 18 ? t('Good afternoon') : t('Good evening');
   function submit(e: FormEvent) {
     e.preventDefault();
-    props.askWhen();
+    props.startNow();
   }
   return (
     <Frame bar={changing ? <BackBar today={today} onBack={props.back} close /> : <DateBar today={today} />} tabs={!changing}>
@@ -281,7 +288,7 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
           value={draft}
           maxLength={MAX_TARGET_LENGTH}
           autoComplete="off"
-          enterKeyHint="next"
+          enterKeyHint="go"
           autoFocus={!again.length}
           onChange={(e) => props.setDraft(e.target.value)}
         />
@@ -302,9 +309,14 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
         )}
         <ProblemText problem={problem} />
         <div className="moment-bottom" />
-        <Primary type="submit" disabled={!draft.trim()}>
-          {t('Next: when')}
+        <Primary type="submit" disabled={!draft.trim()} trailing={t('30 min')}>
+          {t('Start now')}
         </Primary>
+        <div className="quiet-row">
+          <Quiet onClick={props.askWhen} disabled={!draft.trim()}>
+            {t('Later today')}
+          </Quiet>
+        </div>
       </form>
     </Frame>
   );
@@ -400,7 +412,6 @@ function Chosen({
           </Primary>
           <div className="quiet-row">
             <Quiet onClick={onChange}>{t('Change')}</Quiet>
-            <Quiet onClick={() => act({ type: 'rollover', date: day.date })}>{t('Move to tomorrow')}</Quiet>
           </div>
           <ProblemText problem={problem} />
         </div>
@@ -448,17 +459,13 @@ function Session({ day, today, now, onLeave }: { day: Day; today: string; now: n
   const start = () => act({ type: 'start', date });
   const pause = () => act({ type: 'pause', date });
   const finish = () => act({ type: 'finish', date });
-  const tomorrow = () => act({ type: 'rollover', date });
   if (up) [main, quiet] = [{ label: t('Done'), run: finish }, [{ label: t('Keep going'), run: start }]];
   else if (running && past) [main, quiet] = [{ label: t('Done'), run: finish }, [{ label: t('Pause'), run: pause }]];
   else if (running) [main, quiet] = [{ label: t('Pause'), run: pause }, [{ label: t('Finish early'), run: finish }]];
   else
     [main, quiet] = [
       { label: t('Resume'), run: start },
-      [
-        { label: pastFloor(day) ? t('Done') : t('Finish early'), run: finish },
-        { label: t('Move to tomorrow'), run: tomorrow },
-      ],
+      [{ label: pastFloor(day) ? t('Done') : t('Finish early'), run: finish }],
     ];
 
   return (
