@@ -80,9 +80,10 @@ export function App() {
   }
 
   // The signed-in account's days: this browser's copy at once, then the server's.
-  const account = session.status === 'signed-in' ? session.me.email : null;
+  const signedIn = session.status === 'signed-in' ? session.me : null;
+  const account = signedIn && (signedIn.demo ? 'demo' : signedIn.email);
   useEffect(() => {
-    if (account) openDays(account);
+    if (account) openDays(account, account === 'demo');
   }, [account]);
 
   // The emailed reset link, whether or not this browser is signed in.

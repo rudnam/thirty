@@ -2,16 +2,18 @@
 // says how many days were on purpose and draws them as thin bars; then each
 // day, what it was and its line. A day not done is a dot. The Android app's
 // Thread screen (android/feature/thread).
+import { useEffect } from 'react';
 import { IconLink, icons } from '../../components/ui';
 import { t, tn } from '../../i18n';
 import { href } from '../../router';
 import { dateOf, thread, type Mark, type ThreadMonth } from '../today/model';
-import { useDays } from '../today/store';
+import { sync, useDays } from '../today/store';
 import { minutesText, monthName } from '../today/text';
 import { GapRow, LivedRow } from './rows';
 
 export function ThreadPage() {
   const { days, loaded } = useDays();
+  useEffect(() => void sync(), []); // what changed elsewhere since
   const today = dateOf(Date.now());
   const months = thread(Object.values(days), today);
   const thisYear = Number(today.slice(0, 4));

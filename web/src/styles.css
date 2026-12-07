@@ -194,7 +194,6 @@ button, a, .chip { -webkit-tap-highlight-color: transparent; }
 .again .chip { max-width: 280px; }
 .again .hint { margin-top: 10px; }
 .problem { margin-top: 24px; }
-.moment .hint:not(.faint) { margin-top: 0; }
 .when-chips { row-gap: 10px; }
 .when-chips + .hint, .time-pick + .hint { margin-top: 24px; }
 .time-pick { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
@@ -272,8 +271,11 @@ button, a, .chip { -webkit-tap-highlight-color: transparent; }
 .settings .eyebrow + .hint { margin-bottom: 8px; }
 .settings hr { width: 100%; border: 0; border-top: 1px solid var(--border); margin: 20px 0 24px; }
 .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; font-size: 17px; line-height: 24px; }
-.setting-row .time-input { background: none; color: var(--muted); padding: 8px 0 8px 8px; text-align: right; }
-.setting-row .time-input:hover { color: var(--text); }
+.time-setting { position: relative; color: var(--muted); font-variant-numeric: tabular-nums; border-radius: 8px; }
+.time-setting:hover, .time-setting:focus-within { color: var(--text); }
+.time-setting:focus-within { outline: 2px solid var(--ember); outline-offset: 3px; }
+/* The browser's own time field, over the time as the app writes it: it takes the clicks and the keys. */
+.time-setting input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; padding: 0; border: 0; }
 .setting-stack { display: flex; flex-direction: column; gap: 2px; padding: 6px 0 18px; font-size: 17px; line-height: 24px; overflow-wrap: anywhere; }
 .segmented { display: inline-flex; align-self: flex-start; gap: 2px; padding: 3px; border-radius: 999px; background: var(--sunken); margin-bottom: 8px; }
 .segmented button { padding: 7px 14px; border-radius: 999px; color: var(--muted); font-size: 13px; line-height: 18px; font-weight: 500; transition: background-color 0.2s ease; }

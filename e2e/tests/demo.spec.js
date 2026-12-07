@@ -19,7 +19,7 @@ test('the introduction page opens a demo with sample data', async ({ page }) => 
   // The thread is full.
   await page.getByRole('link', { name: 'The thread' }).click();
   await expect(page.getByText('Walked to the river. The water was louder than I remembered.')).toBeVisible();
-  await page.getByRole('link', { name: 'Settings' }).or(page.getByRole('link', { name: 'Back' })).first().click();
+  await page.getByRole('link', { name: 'Back' }).click();
 
   // From the demo to an account of one's own.
   await page.getByRole('button', { name: 'Create your account' }).click();

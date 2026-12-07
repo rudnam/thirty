@@ -12,7 +12,7 @@ import {
   addDays, atTime, current, dateOf, elapsed, isStarted, MAX_LINE_LENGTH, MAX_TARGET_LENGTH, MOMENTS, pastFloor,
   recentTargets, remaining, SESSION_MS, settled, thread, whenTime, type Moments, type When,
 } from './model';
-import { act, settleDays, useDays, type Problem } from './store';
+import { act, settleDays, sync, useDays, type Problem } from './store';
 import { clock, clockTime, clockUp, inDuration, longDate, momentName, whenText } from './text';
 
 /** The time now, ticking every `every` ms. */
@@ -31,6 +31,7 @@ type Screen = 'loading' | 'what' | 'when' | 'chosen' | 'session' | 'line' | 'fin
 export function TodayPage({ banners }: { banners?: ReactNode }) {
   const { days, loaded, problem } = useDays();
   const prefs = usePrefs();
+  useEffect(() => void sync(), []); // what changed elsewhere since
   const [draft, setDraft] = useState('');
   const [draftAt, setDraftAt] = useState<When>('');
   const [askingWhen, setAskingWhen] = useState(false);

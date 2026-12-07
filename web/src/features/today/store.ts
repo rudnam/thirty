@@ -47,12 +47,17 @@ function persist() {
 
 const newer = (a: Day, b: Day | undefined) => !b || Date.parse(a.updated_at) > Date.parse(b.updated_at);
 
-/** Opens the days of the signed-in account (its email names its copy here), and syncs. */
-export function openDays(account: string) {
-  key = `thirty:days:${account}`;
+/**
+ * Opens the days of the signed-in account (its email names its copy here),
+ * and syncs. A demo has no email, and each is a new account: it starts from
+ * the server's copy.
+ */
+export function openDays(account: string, demo = false) {
+  key = demo ? 'thirty:days:demo' : `thirty:days:${account}`;
   saved = { days: {}, cursor: 0, pending: [] };
   try {
-    const raw = localStorage.getItem(key);
+    const raw = demo ? null : localStorage.getItem(key);
+    if (demo) localStorage.removeItem(key);
     if (raw) saved = { ...saved, ...JSON.parse(raw) };
   } catch {
     // Unreadable: start from the server's copy.
@@ -111,7 +116,9 @@ let syncing: Promise<void> | null = null;
 /** Fetches what changed on the server, then sends what changed here. */
 export function sync(): Promise<void> {
   if (!key) return Promise.resolve();
-  syncing ??= (async () => {
+  if (syncing) return syncing;
+  const run = (async () => {
+    await Promise.resolve(); // so the finally below runs after `syncing` is set
     const forKey = key;
     try {
       const page = await api.days(saved.cursor);
@@ -132,7 +139,8 @@ export function sync(): Promise<void> {
     }
     await flush();
   })();
-  return syncing;
+  syncing = run;
+  return run;
 }
 
 function problemOf(err: unknown): Problem {
@@ -143,7 +151,9 @@ let flushing: Promise<void> | null = null;
 
 /** Sends every day changed here, one at a time, until none is left. */
 function flush(): Promise<void> {
-  flushing ??= (async () => {
+  if (flushing) return flushing;
+  const run = (async () => {
+    await Promise.resolve(); // so the finally below runs after `flushing` is set
     try {
       while (key && saved.pending.length) {
         const forKey = key;
@@ -178,7 +188,8 @@ function flush(): Promise<void> {
       flushing = null;
     }
   })();
-  return flushing;
+  flushing = run;
+  return run;
 }
 
 function subscribe(f: () => void) {

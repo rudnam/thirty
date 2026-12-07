@@ -1,13 +1,13 @@
 # Notes for AI agents
 
-Go API (`internal/`, one package per feature), PostgreSQL, and a React + TypeScript frontend (`web/src/`, built by Vite into `web/dist/` and embedded in the binary). README.md explains the layout and how to add a feature; follow the `notes` example.
+Go API (`internal/`, one package per feature), PostgreSQL, and a React + TypeScript frontend (`web/src/`, built by Vite into `web/dist/` and embedded in the binary). README.md explains the layout and how to add a feature; follow the `days` feature (`internal/days`, `web/src/features/today`, `android/feature/today`).
 
 ## Verify your work before calling it done
 
 ```sh
 ./verify.sh                 # everything: go vet, all Go tests, browser tests
 ./verify.sh go              # Go only
-./verify.sh e2e -g notes    # browser tests only; extra args go to `playwright test`
+./verify.sh e2e -g today    # browser tests only; extra args go to `playwright test`
 ```
 
 - It needs only Docker. It builds the working tree, runs it against a throwaway database, and tears everything down. It ends with `VERIFY PASSED` or `VERIFY FAILED`. CI runs the same script on every push and pull request.
@@ -21,7 +21,7 @@ Go API (`internal/`, one package per feature), PostgreSQL, and a React + TypeScr
 `verify.sh` doesn't cover the native Android app (`android/`, android/README.md). It needs JDK 21 and the Android SDK:
 
 ```sh
-cd android && ./gradlew :feature:notes:testDebugUnitTest --tests '*Notes*'   # one module while working
+cd android && ./gradlew :feature:today:testDebugUnitTest --tests '*Today*'   # one module while working
 cd android && ./gradlew assembleRelease assemblePreview testDebugUnitTest lintNative --continue -Proborazzi.test.record=true   # what CI runs
 ```
 

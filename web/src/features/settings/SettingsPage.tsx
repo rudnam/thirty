@@ -7,7 +7,7 @@ import { LanguagePicker } from '../../components/LanguagePicker';
 import { t } from '../../i18n';
 import { href } from '../../router';
 import { MOMENTS } from '../today/model';
-import { momentName } from '../today/text';
+import { clockTime, momentName } from '../today/text';
 import { setAppearance, setMoment, usePrefs, type Appearance } from './prefs';
 
 export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: () => void; onDeleted: () => void }) {
@@ -32,13 +32,22 @@ export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: 
           {MOMENTS.map((m) => (
             <label key={m} className="setting-row">
               <span>{momentName(m)}</span>
-              <input
-                type="time"
-                className="time-input"
-                value={prefs.moments[m]}
-                required
-                onChange={(e) => e.target.value && setMoment(m, e.target.value)}
-              />
+              <span className="time-setting">
+                {clockTime(prefs.moments[m])}
+                <input
+                  type="time"
+                  value={prefs.moments[m]}
+                  required
+                  onClick={(e) => {
+                    try {
+                      e.currentTarget.showPicker();
+                    } catch {
+                      // Not offered here: typing still works.
+                    }
+                  }}
+                  onChange={(e) => e.target.value && setMoment(m, e.target.value)}
+                />
+              </span>
             </label>
           ))}
         </section>

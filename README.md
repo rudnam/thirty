@@ -1,12 +1,16 @@
 # Thirty
 
-A web app with a Go API, a React frontend, and PostgreSQL, shipped as one Docker image.
+Thirty is for days that run on autopilot. It asks for one thing a day, chosen on purpose, and thirty minutes for it. Thirty minutes is a floor that's doable on a hard day, not a goal.
+
+Each morning you choose what, in one line (one tap brings back something you did before), and optionally when: before work, at lunch, after work, before bed, or a time. Then a quiet half hour you can pause, finish early, keep going past, or move to tomorrow; then one optional line for the day ("Skipping still counts."). The days add up to **the thread**, read back a month at a time ("22 of 29 days on purpose"): thin day bars, a dot for a day missed, never red. No streaks, no rings, no guilt.
+
+It lives at [thirty.rudnam.com](https://thirty.rudnam.com) and as an Android app. Under the hood: a Go API, a React frontend and PostgreSQL, shipped as one Docker image.
 
 - **Backend:** Go, standard library plus one PostgreSQL driver (`github.com/lib/pq`).
 - **Frontend:** React + TypeScript, bundled by Vite and embedded in the Go binary. An introduction page at `/` and the app at `/app/`, both in English and Japanese. Installable as a PWA.
 - **Database:** PostgreSQL. Migrations are embedded SQL files, applied on startup.
 - **Packaging:** one small, non-root Docker image (under 20 MB) with no shell.
-- **Android:** a native app (Kotlin, Jetpack Compose, Material 3) on the same API, with sign-in and the notes example (see [android/README.md](android/README.md)). The website stays for browsers; nothing of it is inside the app.
+- **Android:** a native app (Kotlin, Jetpack Compose, Material 3) on the same API, with the same day, half hour and thread, and the same words and look (see [android/README.md](android/README.md)). The website stays for browsers; nothing of it is inside the app.
 - **iOS:** not started; [ios/README.md](ios/README.md) lists what is ready for it.
 
 ## Quick start
@@ -36,7 +40,7 @@ docker compose up -d --build    # http://localhost:8080
 PREVIEW_MINUTES=0 ./preview.sh        # keep it until `down` (default: it stops after 120 minutes)
 ```
 
-Sign in as `preview@example.com` / `preview-password`. A fresh preview comes with some sample data (`e2e/seed`, which adds it through the API). The preview runs exactly the image production would run, in its own Compose project with its own database, so it cannot touch the live app or its data. `/healthz` shows which version you are looking at. It cleans up after itself: it stops, data and all, after two hours, when a pull request from the branch it shows is merged (it asks GitHub every minute, through the `gh` CLI if it is signed in), or when the Claude Code session in that folder ends. `verify.sh` tears its stack down when it exits, and clears what a killed run left before it starts. Both share one Go module and build cache per app (Docker volumes `thirty-gomod` and `thirty-gobuild`), so a run compiles only what changed.
+Sign in as `preview@example.com` / `preview-password`. A fresh preview comes with sample data (`e2e/seed`, which adds it through the API): a month and a bit of someone's days, with gaps and lines, up to yesterday, and today left to choose. The preview runs exactly the image production would run, in its own Compose project with its own database, so it cannot touch the live app or its data. `/healthz` shows which version you are looking at. It cleans up after itself: it stops, data and all, after two hours, when a pull request from the branch it shows is merged (it asks GitHub every minute, through the `gh` CLI if it is signed in), or when the Claude Code session in that folder ends. `verify.sh` tears its stack down when it exits, and clears what a killed run left before it starts. Both share one Go module and build cache per app (Docker volumes `thirty-gomod` and `thirty-gobuild`), so a run compiles only what changed.
 
 You can also skip running anything: `./verify.sh` saves screenshots of the main screens at phone and desktop width in `e2e/test-results/`, and CI attaches them to every push and pull request as the `e2e-results` artifact. On a pull request, `./ci-results.sh <number>` downloads them and the Android app's screens into `ci-results/pr-<number>/` (this works from a Claude Code cloud session, where `gh run download` is blocked).
 
@@ -127,23 +131,24 @@ The code is split by **feature**: each one owns its SQL, HTTP handlers and page.
 | `internal/httpx/` | HTTP plumbing every feature shares: handlers that return errors, JSON in and out, middleware (security headers, CSRF origin check, logging, panic recovery), rate limiting. |
 | `internal/account/` | Feature: sign-up, sign-in, sessions and the `RequireUser` middleware; also Sign in with Google (`google.go`), confirming emails (`verify.go`), password reset (`reset.go`), demo accounts (`demo.go`) and an Android app's bearer-token sign-in (`app.go`). |
 | `internal/mailer/` | Sends the app's emails over SMTP (`SMTP_*`). |
-| `internal/demo/` | Fills a demo account with sample data: the example's notes, in English and Japanese. Fill your own feature's instead. |
-| `internal/notes/` | Feature: **the example**. A per-user list of notes. |
+| `internal/demo/` | Fills a demo account with sample days (the Android screenshots' month and a bit, with gaps and lines), in English or Japanese, dated in the visitor's time zone. `e2e/seed` adds the same days to the preview. |
+| `internal/days/` | Feature: **the days**. Each user's days (what, when, the half hour, the line), synced whole: clients keep their own copy, `PUT` whole days, and the newest `updated_at` wins; `GET` returns what changed since a cursor. |
 | `internal/server/` | Wires the features into one handler; serves the web app and the Android app's APK (`download.go`, which reads the APK's version in `apkversion.go`). Its tests run the whole API against a real database. |
 | `internal/testdb/` | Gives integration tests an empty, migrated database. |
-| `web/src/` | The React app: `api.ts` (typed API client), `App.tsx` (sign-in gate), `components/`, and `features/<name>/` pages. `i18n.tsx`, `language.ts` and `locales/ja.ts` translate it (below). |
+| `web/src/` | The React app: `api.ts` (typed API client), `App.tsx` (sign-in gate and pages), `components/` (`ui.tsx`: the design system's pill, chips, hairline, line icons), and `features/`: `today/` (the day's moments; `model.ts`, the day's rules ported from `android/core/model`; `store.ts`, the browser's copy of the days in `localStorage`, synced with `/api/days`; `text.ts`, dates and times), `thread/` and `settings/` (the moments' times, appearance, language, the account; kept in this browser). `styles.css` holds the Android app's tokens. `i18n.tsx`, `language.ts` and `locales/ja.ts` translate it (below). |
+| `web/public/fonts/` | Inter Tight and Newsreader, self-hosted (Latin subsets of the Android app's fonts, as WOFF2), with their SIL Open Font License texts. |
 | `web/landing.html`, `web/src/landing.*` | The introduction page at `/`. Its Japanese is in each element's `data-ja`. |
-| `e2e/` | Playwright browser tests, the throwaway stack that `verify.sh` and `preview.sh` use, and `seed/`, the preview's sample data. |
+| `e2e/` | Playwright browser tests (`today.spec.js` walks a whole day on a pinned clock; `screens.spec.js` saves every screen; `sample.js` holds the sample days), the throwaway stack that `verify.sh` and `preview.sh` use, and `seed/`, the preview's sample data. |
 | `.claude/` | Claude Code hooks: make Docker work in cloud sessions, and stop this folder's preview when a session ends. |
 | `deploy/` | Where the app runs: `local.yml` (this machine) and `aws.yml` (production). |
 | `downloads/` | Where the server finds the APK it offers (`ANDROID_APK`); empty in the repository. |
-| `android/` | The native Android app: `app/` (the activity, navigation), `feature/*` (signing in, and the notes example) and `core/*` (models, the API client, the phone's copy of the data, repositories, the design system). See [android/README.md](android/README.md). |
+| `android/` | The native Android app: `app/` (the activity, navigation), `feature/*` (signing in, today, the thread) and `core/*` (models, the API client, the phone's copy of the data, repositories, the design system). See [android/README.md](android/README.md). |
 | `.github/` | CI (`workflows/ci.yml`: verify, the Android app, deploy), the Android release workflows (`android-*.yml`), Dependabot, and `pr-results.sh`, which attaches a pull request's screenshots for `ci-results.sh`. |
 | `ci-results.sh` | Downloads a pull request's CI screenshots (browser tests and Android screens). |
 
 ### Adding a feature
 
-Follow the notes example; a feature is about five files:
+Follow `days`; a feature is about five files:
 
 1. `internal/db/migrations/00N_<name>.sql`: the tables, numbered one above the highest. Never edit a migration that has been deployed, and never reuse a number, even a deleted one's: a database that ran it would skip the new file.
 2. `internal/<name>/<name>.go`: a `Store` (all the SQL, every query scoped by user) and a `Handler` with `Register(mux, requireUser)`. Handlers return errors: `httpx.Errorf(404, "...")` reaches the user, and anything else becomes a logged 500.
@@ -157,11 +162,7 @@ Follow the notes example; a feature is about five files:
 
 The app is written in English, and the English is the key: `t('Save')` shows "Save", or its entry in `web/src/locales/ja.ts` in Japanese. A key missing from `ja.ts` fails the type check, so nothing ships half-translated. Use `tn()` for counts and `tx()` for text with elements in it. The server's messages stay in English (old clients show them as they are); list each in `jaServer`, and `errorMessage()` shows it in Japanese. The app sends its language as `Accept-Language`, and `httpx.Language(r)` reads it, for anything the server writes, such as emails.
 
-The language follows the device until someone picks one (the picker in the top bar, or the switch on the introduction page); the choice is kept in the browser and shared by both pages.
-
-### Removing the example
-
-Delete `internal/notes/`, `internal/db/migrations/002_notes.sql`, `internal/server/notes_test.go`, `web/src/features/notes/` and `e2e/tests/notes.spec.js`, then remove its line in `internal/server/server.go`, the note calls in `web/src/api.ts`, the notes strings in `web/src/locales/ja.ts`, and the `<NotesPage />` in `web/src/App.tsx` (plus the note steps in `e2e/tests/screens.spec.js` and `auth.spec.js`, the sample notes in `e2e/seed/main.go`, and `internal/demo`'s). In the Android app, delete `android/feature/notes` and its line in `android/settings.gradle.kts`, and remove the notes parts of `android/core/*` and the app's navigation. Do this **before the first deploy**; afterwards, add a migration that drops the table instead.
+The language follows the device until someone picks one (the picker in Settings or on the sign-in page, or the switch on the introduction page); the choice is kept in the browser and shared by both pages.
 
 ## API
 
@@ -179,9 +180,8 @@ Delete `internal/notes/`, `internal/db/migrations/002_notes.sql`, `internal/serv
 | POST | `/api/password/forgot` | – | Body `{email}`. `204` whether or not an account uses it; if one does, a link to `/app/#/reset?token=…` is emailed (at most one a minute). `404` without the `SMTP_*` settings. Rate-limited like sign-in. |
 | POST | `/api/password/reset` | – | Body `{token, password}`, the token from that link (single use, an hour). Sets the password, confirms the email, ends every other session and signs in: returns `/api/me`'s answer. `400` if the link expired or was used. |
 | POST | `/api/auth/app-token` | – | For the Android app: trades the one-time code from Google sign-in in the phone's browser for a session token (`internal/account/app.go`). |
-| GET | `/api/notes` | user | `[{id, body, created_at}]`, newest first |
-| POST | `/api/notes` | user | `201` and the note. Body `{body}`. |
-| DELETE | `/api/notes/{id}` | user | `204`, or `404` |
+| GET | `/api/days?since=<cursor>` | user | `{days, cursor}`: the days changed after `cursor` (`0` or none: all), oldest change first, and the cursor to send next time. A day is `{date, target, at, status, elapsed_ms, run_started_at, rolled_from, completed_at, line, updated_at}`; `status` is `set`, `running`, `paused`, `timeup`, `done` or `rolled`, and `at` is `''`, `before_work`, `lunch`, `after_work`, `before_bed` or a time like `07:30`. |
+| PUT | `/api/days/{date}` | user | The day as stored. Body: the whole day. Kept only if its `updated_at` is newer than the stored one's; otherwise the stored day comes back. `400` with the reason if a field is out of bounds (what: 1–140 characters, the line: at most 280). |
 | GET | `/api/downloads` | – | `{android: {url, size, updated, version, version_name, changelog?} \| null}`: the APK, while there is one (`ANDROID_APK`). `version` is its `versionCode`, which the app compares with its own. `?since=<versionCode>` keeps only the `changelog` entries newer than that. |
 | GET | `/download/thirty.apk` | – | The Android app, or `404` |
 | GET | `/healthz` | – | `{status: "ok", version}` if the database is reachable, else `503` |

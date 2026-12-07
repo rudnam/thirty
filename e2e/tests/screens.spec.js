@@ -19,6 +19,7 @@ for (const [name, viewport] of [
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(overflow, `${label} overflows sideways`).toBeLessThanOrEqual(0);
       await page.evaluate(() => document.fonts.ready);
+      await page.mouse.move(0, 0); // nothing hovered
       await page.screenshot({ path: test.info().outputPath(`${name}-${label}.png`), fullPage: true, animations: 'disabled', caret: 'hide' });
     };
 
@@ -115,7 +116,10 @@ for (const [name, viewport] of [
 
 test('the day in Japanese, chosen and moved, at phone width', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  const shot = (label) => page.screenshot({ path: test.info().outputPath(`phone-${label}.png`), fullPage: true, caret: 'hide' });
+  const shot = async (label) => {
+    await page.mouse.move(0, 0); // nothing hovered
+    await page.screenshot({ path: test.info().outputPath(`phone-${label}.png`), fullPage: true, caret: 'hide' });
+  };
   await pinClock(page);
   await signUp(page);
   await seedDays(page, 'ja');
@@ -124,7 +128,8 @@ test('the day in Japanese, chosen and moved, at phone width', async ({ page }) =
   await page.getByRole('link', { name: '戻る' }).click();
   await expect(page.getByText('しんどい日は、ワンタップで。')).toBeVisible();
   await shot('20-choose-ja');
-  await page.getByRole('button', { name: 'ロラに電話する' }).click();
+  await page.getByRole('textbox', { name: '今日、意識してやることは？' }).fill('ロラに電話する');
+  await page.getByRole('button', { name: '次へ: いつ' }).click();
   await page.getByRole('button', { name: /^仕事のあと/ }).click();
   await shot('21-when-ja');
   await page.getByRole('button', { name: '仕事のあと · 18:00に設定' }).click();
