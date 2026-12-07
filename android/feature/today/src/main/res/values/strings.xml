@@ -62,7 +62,6 @@
         <item quantity="other">%1$d of %2$d days on purpose this month.</item>
     </plurals>
     <string name="see_the_thread">See the thread</string>
-<<<<<<< HEAD
     <!-- Set for later: the named moment or time, e.g. "Before bed · 9:30 pm". -->
     <string name="planned_for">Planned for %1$s. I’ll remind you then.</string>
     <string name="start_now_anyway">Start now anyway</string>
@@ -75,6 +74,4 @@
     <string name="back_to_session">Back to the session</string>
     <!-- Finished before thirty minutes: plainly how much of it. -->
     <string name="minutes_of_thirty">%1$d of 30 minutes</string>
-=======
->>>>>>> origin/main
 </resources>
