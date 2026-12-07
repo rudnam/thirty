@@ -41,7 +41,7 @@ test('the day is in Japanese too', async ({ page }) => {
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('Language').selectOption('ja');
   await expect(page.getByRole('heading', { name: '設定' })).toBeVisible();
-  await page.getByRole('link', { name: '戻る' }).click();
+  await page.getByRole('link', { name: '今日', exact: true }).click();
   await expect(page.getByRole('heading', { name: '今日、意識してやることは？' })).toBeVisible();
   await expect(page.getByRole('button', { name: '次へ: いつ' })).toBeDisabled();
 });

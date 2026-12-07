@@ -83,29 +83,29 @@ for (const [name, viewport] of [
     await expect(page.getByText('5 of 6 days on purpose')).toBeVisible();
     await shot('10-finished');
 
-    await page.getByRole('link', { name: 'The thread' }).last().click();
+    await page.getByRole('link', { name: 'Thread', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'November' })).toBeVisible();
     await shot('11-thread');
 
-    await page.getByRole('link', { name: 'Back' }).click();
+    await page.getByRole('link', { name: 'Today', exact: true }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
     await shot('12-settings');
 
     // Dark, as the device or the setting says.
     await page.getByRole('radio', { name: 'Dark' }).click();
-    await page.getByRole('link', { name: 'Back' }).click();
+    await page.getByRole('link', { name: 'Today', exact: true }).click();
     await expect(page.getByText('5 of 6 days on purpose')).toBeVisible();
     await shot('13-finished-dark');
-    await page.getByRole('link', { name: 'The thread' }).last().click();
+    await page.getByRole('link', { name: 'Thread', exact: true }).click();
     await shot('14-thread-dark');
 
     // In Japanese.
-    await page.getByRole('link', { name: 'Back' }).click();
+    await page.getByRole('link', { name: 'Today', exact: true }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('radio', { name: 'Light' }).click();
     await page.getByLabel('Language').selectOption('ja');
-    await page.getByRole('link', { name: '戻る' }).click();
+    await page.getByRole('link', { name: '今日', exact: true }).click();
     await expect(page.getByText('6日のうち5日、意識して過ごしました')).toBeVisible();
     await shot('15-finished-ja');
     await page.getByRole('link', { name: 'これまで' }).last().click();
@@ -125,7 +125,7 @@ test('the day in Japanese, chosen and moved, at phone width', async ({ page }) =
   await seedDays(page, 'ja');
   await page.getByRole('link', { name: 'Settings' }).click();
   await page.getByLabel('Language').selectOption('ja');
-  await page.getByRole('link', { name: '戻る' }).click();
+  await page.getByRole('link', { name: '今日', exact: true }).click();
   await expect(page.getByText('しんどい日は、ワンタップで。')).toBeVisible();
   await shot('20-choose-ja');
   await page.getByRole('textbox', { name: '今日、意識してやることは？' }).fill('ロラに電話する');

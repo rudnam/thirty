@@ -57,12 +57,14 @@ import com.rudnam.thirty.core.ui.momentName
 import com.rudnam.thirty.core.ui.SubPage
 import com.rudnam.thirty.core.ui.problem
 import com.rudnam.thirty.system.SystemEffects
+import com.rudnam.thirty.core.ui.Tab
+import com.rudnam.thirty.core.ui.TabBar
 import kotlinx.serialization.Serializable
 
 @Serializable
 data object SettingsRoute
 
-fun NavGraphBuilder.settingsScreen(onBack: () -> Unit, onLeaveDemo: () -> Unit) {
+fun NavGraphBuilder.settingsScreen(onTab: (Tab) -> Unit, onLeaveDemo: () -> Unit) {
     composable<SettingsRoute> {
         val viewModel: SettingsViewModel = hiltViewModel()
         val state by viewModel.state.collectAsStateWithLifecycle()
@@ -77,7 +79,7 @@ fun NavGraphBuilder.settingsScreen(onBack: () -> Unit, onLeaveDemo: () -> Unit) 
             SettingsScreen(
                 state,
                 viewModel,
-                onBack = onBack,
+                onTab = onTab,
                 onLeaveDemo = onLeaveDemo,
                 // Android 13+ keeps a language for each app in its own settings; before that the app follows the phone.
                 onLanguage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -100,7 +102,7 @@ fun NavGraphBuilder.settingsScreen(onBack: () -> Unit, onLeaveDemo: () -> Unit) 
 fun SettingsScreen(
     state: SettingsUiState,
     actions: SettingsActions,
-    onBack: () -> Unit,
+    onTab: (Tab) -> Unit,
     onLeaveDemo: () -> Unit,
     onLanguage: (() -> Unit)?,
     /** Alarms on the minute aren't allowed: this asks for them. */
@@ -109,7 +111,7 @@ fun SettingsScreen(
 ) {
     val me = state.me
     var editing by rememberSaveable { mutableStateOf<Moment?>(null) }
-    SubPage(onBack = onBack, title = stringResource(R.string.settings)) {
+    SubPage(onBack = null, title = stringResource(R.string.settings), tabs = { TabBar(Tab.Settings, onTab) }) {
         Section(stringResource(R.string.your_day), first = true) {
             Hint(stringResource(R.string.your_day_hint), Modifier.padding(bottom = 4.dp))
             Moment.entries.forEach { moment ->

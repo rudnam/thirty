@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="the_thread">これまで</string>
-    <string name="settings">設定</string>
     <string name="back">戻る</string>
     <string name="cancel">キャンセル</string>
 
@@ -50,10 +48,12 @@
     <string name="skip">スキップ</string>
     <string name="add_line">ひとことを書く</string>
     <string name="edit_line">ひとことを直す</string>
-    <plurals name="month_count">
-        <item quantity="other">%2$d日のうち%1$d日、意識して過ごしました</item>
-    </plurals>
-    <string name="read_the_thread">これまで</string>
     <string name="moved">明日にまわしました。それで大丈夫。</string>
     <string name="see_you_tomorrow">また明日。</string>
+    <string name="done_for_today">今日はここまで。</string>
+    <string name="tomorrow_again">明日の朝、またひとつ選びましょう。</string>
+    <plurals name="month_count_this_month">
+        <item quantity="other">今月は%2$d日のうち%1$d日、意識して過ごしました。</item>
+    </plurals>
+    <string name="see_the_thread">これまでを見る</string>
 </resources>

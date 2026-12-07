@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="back">Back</string>
     <string name="today">Today</string>
     <plurals name="month_count">
         <item quantity="one">%1$d of %2$d day on purpose</item>
@@ -9,4 +8,5 @@
     <string name="bars_said">Each day of the month as a bar, as tall as the time it took</string>
     <string name="empty_title">The thread starts today.</string>
     <string name="empty_body">Each day you do one thing on purpose leaves a line here, to read back later.</string>
+    <string name="thread_title">Thread</string>
 </resources>

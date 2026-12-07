@@ -2,10 +2,9 @@
 // appearance, the language, and the account.
 import { useState, type FormEvent } from 'react';
 import { api, errorMessage, type Me } from '../../api';
-import { IconLink, icons } from '../../components/ui';
+import { TabBar } from '../../components/ui';
 import { LanguagePicker } from '../../components/LanguagePicker';
 import { t } from '../../i18n';
-import { href } from '../../router';
 import { MOMENTS } from '../today/model';
 import { clockTime, momentName } from '../today/text';
 import { setAppearance, setMoment, usePrefs, type Appearance } from './prefs';
@@ -20,7 +19,6 @@ export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: 
   return (
     <div className="frame settings-frame">
       <header className="bar">
-        <IconLink path={icons.back} label={t('Back')} href={href('home')} />
         <h1 className="bar-title">{t('Settings')}</h1>
       </header>
       <main className="settings">
@@ -89,6 +87,7 @@ export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: 
           {!me.demo && <DeleteAccount me={me} onDeleted={onDeleted} />}
         </section>
       </main>
+      <TabBar current="settings" />
     </div>
   );
 }

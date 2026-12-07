@@ -8,12 +8,9 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
@@ -21,7 +18,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,8 +38,6 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rudnam.thirty.core.designsystem.component.EmptyState
 import com.rudnam.thirty.core.designsystem.component.Skeleton
-import com.rudnam.thirty.core.designsystem.icon.LineIcon
-import com.rudnam.thirty.core.designsystem.icon.ThirtyIcons
 import com.rudnam.thirty.core.designsystem.theme.ThirtyTheme
 import com.rudnam.thirty.core.designsystem.theme.ThirtyType
 import com.rudnam.thirty.core.model.Entry
@@ -55,11 +49,13 @@ import com.rudnam.thirty.core.ui.LivedRow
 import com.rudnam.thirty.core.ui.ThreadDateWidth
 import com.rudnam.thirty.core.ui.currentLocale
 import com.rudnam.thirty.core.ui.minutesText
+import com.rudnam.thirty.core.ui.Tab
+import com.rudnam.thirty.core.ui.TabBar
 
 @Composable
-internal fun ThreadDestination(onBack: () -> Unit, viewModel: ThreadViewModel = hiltViewModel()) {
+internal fun ThreadDestination(onTab: (Tab) -> Unit, viewModel: ThreadViewModel = hiltViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    ThreadScreen(state, onBack)
+    ThreadScreen(state, onTab)
 }
 
 /**
@@ -68,23 +64,22 @@ internal fun ThreadDestination(onBack: () -> Unit, viewModel: ThreadViewModel = 
  * day, what it was and its line. A day not done is a dot.
  */
 @Composable
-fun ThreadScreen(state: ThreadUiState, onBack: () -> Unit) {
+fun ThreadScreen(state: ThreadUiState, onTab: (Tab) -> Unit) {
     val colors = ThirtyTheme.colors
-    val bottom = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues()
     CompositionLocalProvider(LocalContentColor provides colors.text) {
         Column(
             Modifier
                 .fillMaxSize()
                 .background(colors.bg)
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Row(Modifier.fillMaxWidth().widthIn(max = 584.dp).height(56.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { LineIcon(ThirtyIcons.back, stringResource(R.string.back), tint = colors.muted, size = 22.dp) }
+                Text(stringResource(R.string.thread_title), Modifier.padding(start = 16.dp).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             }
             LazyColumn(
-                Modifier.fillMaxWidth().widthIn(max = 576.dp),
-                contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 8.dp, bottom = bottom.calculateBottomPadding() + 40.dp),
+                Modifier.weight(1f).fillMaxWidth().widthIn(max = 576.dp),
+                contentPadding = PaddingValues(start = 28.dp, end = 28.dp, top = 8.dp, bottom = 40.dp),
             ) {
                 when {
                     state.loading -> item { Skeleton(Modifier.padding(top = 24.dp)) }
@@ -112,6 +107,7 @@ fun ThreadScreen(state: ThreadUiState, onBack: () -> Unit) {
                     }
                 }
             }
+            TabBar(Tab.Thread, onTab)
         }
     }
 }

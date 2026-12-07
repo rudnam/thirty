@@ -71,6 +71,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,6 +102,8 @@ import com.rudnam.thirty.core.ui.is24Hour
 import com.rudnam.thirty.core.ui.TimeDialog
 import com.rudnam.thirty.core.ui.momentName
 import com.rudnam.thirty.core.ui.problem
+import com.rudnam.thirty.core.ui.Tab
+import com.rudnam.thirty.core.ui.TabBar
 import com.rudnam.thirty.core.ui.whenText
 import java.time.Duration
 import java.time.Instant
@@ -124,6 +127,11 @@ fun TodayScreen(
     banners: @Composable () -> Unit = {},
     zone: ZoneId = ZoneId.systemDefault(),
 ) {
+    // Tabs only where the day is at rest (choosing, chosen, done, moved); the
+    // steps in between (when, the half hour, the line) have a way back instead.
+    val tabs: @Composable () -> Unit = {
+        TabBar(Tab.Today, onTab = { if (it == Tab.Thread) onThread() else if (it == Tab.Settings) onSettings() })
+    }
     AnimatedContent(
         state.screen,
         transitionSpec = { fadeIn(tween(320, delayMillis = 80)) togetherWith fadeOut(tween(160)) },
@@ -131,24 +139,25 @@ fun TodayScreen(
     ) { screen ->
         when (screen) {
             TodayScreen.Loading -> Box(Modifier.fillMaxSize().background(ThirtyTheme.colors.bg))
-            TodayScreen.What -> What(state, actions, now, zone, onThread, onSettings, banners)
+            TodayScreen.What -> What(state, actions, now, zone, tabs, banners)
             TodayScreen.When -> WhenStep(state, actions)
-            TodayScreen.Chosen -> Chosen(state, actions, now, zone, onThread, onSettings, banners)
+            TodayScreen.Chosen -> Chosen(state, actions, now, zone, tabs, banners)
             TodayScreen.Session -> Session(state, actions, now)
             TodayScreen.Line -> Line(state, actions)
-            TodayScreen.Finished -> Finished(state, actions, onThread, onSettings)
-            TodayScreen.Moved -> Moved(state, onThread, onSettings)
+            TodayScreen.Finished -> Finished(state, actions, onThread, tabs)
+            TodayScreen.Moved -> Moved(state, tabs)
         }
     }
 }
 
 // ---------- the frame every moment shares ----------
 
-/** The page: paper, clear of the system bars and keyboard, a bar on top, [content] below. */
+/** The page: paper, clear of the system bars and keyboard, a bar on top, [content] below, then [bottom] (the tabs). */
 @Composable
 private fun Frame(
     top: @Composable () -> Unit,
     modifier: Modifier = Modifier,
+    bottom: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = ThirtyTheme.colors
@@ -171,6 +180,7 @@ private fun Frame(
                     .padding(bottom = 20.dp),
                 content = content,
             )
+            bottom()
         }
     }
 }
@@ -188,14 +198,11 @@ private fun ColumnScope.Fill(content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-/** The date on the left; the thread and the settings on the right. */
+/** The date. The tabs at the bottom are the way to the thread and the settings. */
 @Composable
-private fun DateBar(state: TodayUiState, onThread: () -> Unit, onSettings: () -> Unit) {
-    val colors = ThirtyTheme.colors
+private fun DateBar(state: TodayUiState) {
     Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
         Eyebrow(DayText.longDate(state.today, currentLocale), Modifier.weight(1f).padding(start = 16.dp))
-        IconButton(onClick = onThread) { LineIcon(ThirtyIcons.thread, stringResource(R.string.the_thread), tint = colors.muted, size = 22.dp) }
-        IconButton(onClick = onSettings) { LineIcon(ThirtyIcons.settings, stringResource(R.string.settings), tint = colors.muted, size = 22.dp) }
     }
 }
 
@@ -283,9 +290,12 @@ private fun RecentThread(state: TodayUiState, modifier: Modifier = Modifier) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, onThread: () -> Unit, onSettings: () -> Unit, banners: @Composable () -> Unit) {
+private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, tabs: @Composable () -> Unit, banners: @Composable () -> Unit) {
     val hour = now.atZone(zone).hour
-    Frame(top = { if (state.changing) BackBar(state, actions::back, close = true) else DateBar(state, onThread, onSettings) }) {
+    Frame(
+        top = { if (state.changing) BackBar(state, actions::back, close = true) else DateBar(state) },
+        bottom = { if (!state.changing) tabs() },
+    ) {
         Fill {
             banners()
             Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
@@ -383,10 +393,10 @@ private fun WhenStep(state: TodayUiState, actions: TodayActions) {
 // ---------- chosen, waiting ----------
 
 @Composable
-private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, onThread: () -> Unit, onSettings: () -> Unit, banners: @Composable () -> Unit) {
+private fun Chosen(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, tabs: @Composable () -> Unit, banners: @Composable () -> Unit) {
     val day = state.day ?: return
     val colors = ThirtyTheme.colors
-    Frame(top = { DateBar(state, onThread, onSettings) }) {
+    Frame(top = { DateBar(state) }, bottom = tabs) {
         banners()
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
             RecentThread(state, Modifier.padding(bottom = 40.dp))
@@ -579,56 +589,60 @@ private fun Line(state: TodayUiState, actions: TodayActions) {
     }
 }
 
+/** After the half hour and the line: plainly done, what it was, and what comes next. */
 @Composable
-private fun Finished(state: TodayUiState, actions: TodayActions, onThread: () -> Unit, onSettings: () -> Unit) {
+private fun Finished(state: TodayUiState, actions: TodayActions, onThread: () -> Unit, tabs: @Composable () -> Unit) {
     val day = state.day ?: return
     val colors = ThirtyTheme.colors
-    Frame(top = { DateBar(state, onThread, onSettings) }) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomStart) {
-            RecentThread(state, Modifier.padding(bottom = 36.dp))
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(6.dp).clip(CircleShape).background(colors.ember))
-            Spacer(Modifier.width(10.dp))
-            Eyebrow(minutesOnPurpose(day))
-        }
-        Spacer(Modifier.height(12.dp))
-        Display(day.target)
-        if (day.line.isNotEmpty()) {
-            Spacer(Modifier.height(14.dp))
-            Text(day.line, style = ThirtyType.words.copy(fontSize = 21.sp, lineHeight = 29.sp), color = colors.text)
-        }
-        Spacer(Modifier.height(4.dp))
-        LinkButton(
-            stringResource(if (day.line.isEmpty()) R.string.add_line else R.string.edit_line),
-            actions::editLine,
-            Modifier.offset(x = (-14).dp),
-            quiet = true,
-        )
-        Spacer(Modifier.height(28.dp))
-        Hairline(0f)
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            if (state.counted > 0) {
-                Text(
-                    pluralStringResource(R.plurals.month_count, state.counted, state.onPurpose, state.counted),
-                    Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.muted,
-                )
-            } else {
-                Spacer(Modifier.weight(1f))
+    Frame(top = { DateBar(state) }, bottom = tabs) {
+        Fill {
+            Spacer(Modifier.heightIn(min = 24.dp).weight(0.5f))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(6.dp).clip(CircleShape).background(colors.ember))
+                Spacer(Modifier.width(10.dp))
+                Eyebrow(minutesOnPurpose(day))
             }
-            LinkButton(stringResource(R.string.read_the_thread), onThread, Modifier.offset(x = 14.dp))
+            Spacer(Modifier.height(14.dp))
+            Display(stringResource(R.string.done_for_today))
+            Spacer(Modifier.height(18.dp))
+            Text(
+                day.target,
+                style = MaterialTheme.typography.titleMedium.copy(fontSize = 19.sp, lineHeight = 25.sp, fontWeight = FontWeight.Medium),
+                color = colors.text,
+            )
+            if (day.line.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
+                Text(day.line, style = ThirtyType.words.copy(fontSize = 21.sp, lineHeight = 29.sp), color = colors.text)
+            }
+            Spacer(Modifier.height(28.dp))
+            Hairline(0f)
+            Spacer(Modifier.height(16.dp))
+            Text(
+                buildString {
+                    append(stringResource(R.string.tomorrow_again))
+                    if (state.counted > 0) {
+                        append('\n')
+                        append(pluralStringResource(R.plurals.month_count_this_month, state.counted, state.onPurpose, state.counted))
+                    }
+                },
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp),
+                color = colors.muted,
+            )
+            Spacer(Modifier.heightIn(min = 24.dp).weight(1f))
+        }
+        PrimaryButton(stringResource(R.string.see_the_thread), onThread, Modifier.fillMaxWidth())
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            LinkButton(stringResource(if (day.line.isEmpty()) R.string.add_line else R.string.edit_line), actions::editLine, quiet = true)
         }
     }
 }
 
 @Composable
-private fun Moved(state: TodayUiState, onThread: () -> Unit, onSettings: () -> Unit) {
+private fun Moved(state: TodayUiState, tabs: @Composable () -> Unit) {
     val day = state.day ?: return
     val colors = ThirtyTheme.colors
-    Frame(top = { DateBar(state, onThread, onSettings) }) {
+    Frame(top = { DateBar(state) }, bottom = tabs) {
         Spacer(Modifier.weight(1f))
         Eyebrow(stringResource(R.string.today))
         Spacer(Modifier.height(12.dp))
