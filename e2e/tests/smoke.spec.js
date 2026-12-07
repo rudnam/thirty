@@ -20,7 +20,7 @@ test('client-side routes load the app', async ({ page }) => {
 });
 
 test('the introduction at / leads to the app at /app/', async ({ page }) => {
-  const playUrl = 'https://play.google.com/apps/internaltest/4701150261349070528';
+  const playUrl = 'https://play.google.com/apps/testing/com.rudnam.thirty';
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
   const playLink = page.getByRole('link', { name: 'Get it on Google Play' }).first();
