@@ -153,6 +153,7 @@
 }
 .landing-android .landing-lead { margin-top: 18px; }
 .landing-android .landing-actions { margin-top: 28px; }
+.landing-android .android-note { margin-top: 12px; }
 
 .android-showcase { display: flex; flex-direction: column; gap: 20px; }
 .widget-card {
