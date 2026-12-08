@@ -18,6 +18,11 @@
     <string name="hours_minutes">%1$d h %2$d min</string>
     <string name="time_ok">OK</string>
     <string name="time_cancel">Cancel</string>
+    <string name="time_dialog_title">Pick a time</string>
+    <string name="time_hour_up">Increase hour</string>
+    <string name="time_hour_down">Decrease hour</string>
+    <string name="time_minute_up">Increase minute</string>
+    <string name="time_minute_down">Decrease minute</string>
     <string name="tab_today">Today</string>
     <string name="tab_thread">Thread</string>
     <string name="tab_settings">Settings</string>

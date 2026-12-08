@@ -39,7 +39,11 @@ test('the introduction switches to Japanese and back', async ({ page }) => {
 test('the day is in Japanese too', async ({ page }) => {
   await signUp(page);
   await page.getByRole('link', { name: 'Settings' }).click();
-  await page.getByLabel('Language').selectOption('ja');
+  await page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: '日本語' }).click();
+  await expect(page.getByRole('heading', { name: '設定' })).toBeVisible();
+  await page.getByRole('radiogroup', { name: '言語' }).getByRole('radio', { name: '自動' }).click();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: '日本語' }).click();
   await expect(page.getByRole('heading', { name: '設定' })).toBeVisible();
   await page.getByRole('link', { name: '今日', exact: true }).click();
   await expect(page.getByRole('heading', { name: '今日やることは？' })).toBeVisible();

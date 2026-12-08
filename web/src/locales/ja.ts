@@ -177,6 +177,12 @@ export const ja = {
   '{client} wants to read and update your days in Thirty as {email}.': '{client} が {email} としてThirtyの記録を読み書きしようとしています。',
   'Demo accounts cannot connect MCP clients. Create an account to use MCP.': 'デモアカウントではMCPクライアントを接続できません。使うにはアカウントを作成してください。',
   Allow: '許可',
+  Hour: '時',
+  Minute: '分',
+  'Increase hour': '時間を増やす',
+  'Decrease hour': '時間を減らす',
+  'Increase minute': '分を増やす',
+  'Decrease minute': '分を減らす',
 
   // Calendar
   Calendar: 'カレンダー',

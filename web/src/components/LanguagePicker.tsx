@@ -1,28 +1,29 @@
 import { t, useLanguage } from '../i18n';
 import { languages, pickedLanguage, setLanguage, type Language } from '../language';
 
-/** Picks the app's language, or follows the device's (the empty choice). */
+/** Picks the app's language, or follows the device's (the null choice). */
 export function LanguagePicker() {
   useLanguage();
+  const picked = pickedLanguage();
+  const choices: { value: Language | null; label: string; lang?: Language }[] = [
+    { value: null, label: t('Auto') },
+    ...languages.map((l) => ({ value: l.code, label: l.name, lang: l.code })),
+  ];
   return (
-    <span className="select-wrap">
-      <select
-        className="language"
-        aria-label={t('Language')}
-        value={pickedLanguage() ?? ''}
-        onChange={(e) => setLanguage((e.target.value || null) as Language | null)}
-      >
-        <option value="">{t('Auto')}</option>
-        {languages.map((l) => (
-          <option key={l.code} value={l.code} lang={l.code}>
-            {l.name}
-          </option>
-        ))}
-      </select>
-      <svg className="select-chevron" viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M4.5 6.5l3.5 3.5l3.5-3.5" />
-      </svg>
-    </span>
+    <div className="segmented" role="radiogroup" aria-label={t('Language')}>
+      {choices.map((c) => (
+        <button
+          key={c.value ?? 'auto'}
+          type="button"
+          role="radio"
+          lang={c.lang}
+          aria-checked={picked === c.value}
+          onClick={() => setLanguage(c.value)}
+        >
+          {c.label}
+        </button>
+      ))}
+    </div>
   );
 }
 

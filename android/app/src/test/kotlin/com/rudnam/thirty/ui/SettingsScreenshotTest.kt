@@ -42,7 +42,7 @@ class SettingsScreenshotTest {
         compose.setContent {
             ThirtyTheme(darkTheme = dark) {
                 Page {
-                    SettingsScreen(state, actions, onTab = {}, onLeaveDemo = {}, onLanguage = {}, onExactAlarms = if (exactAlarms) null else ({}), version = "1.0.12")
+                    SettingsScreen(state, actions, onTab = {}, onLeaveDemo = {}, onExactAlarms = if (exactAlarms) null else ({}), version = "1.0.12")
                 }
             }
         }
