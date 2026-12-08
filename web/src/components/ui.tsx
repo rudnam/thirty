@@ -7,6 +7,7 @@ import { t } from '../i18n';
 /** Line icons: SVG paths on a 24-unit grid, drawn with one round stroke. */
 export const icons = {
   back: 'M15 5l-7 7 7 7',
+  forward: 'M9 5l7 7-7 7',
   close: 'M6 6l12 12M18 6L6 18',
   settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0zM10 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z',
   /** The thread: lines of a diary, the last one short. */

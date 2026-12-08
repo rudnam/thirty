@@ -67,6 +67,8 @@ export const ja = {
   'Write one thing': 'ひとつだけ書く',
   Again: 'もう一度',
   'Pick from recent.': '最近やったことから選べます。',
+  'Scroll left': '左にスクロール',
+  'Scroll right': '右にスクロール',
   'Start now': 'いますぐはじめる',
   'Later today': '今日のあとで',
   'When?': 'いつ？',

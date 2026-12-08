@@ -213,16 +213,60 @@ button, a, .chip { -webkit-tap-highlight-color: transparent; }
 .frame-body { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: calc(520px + 56px); padding: 0 28px 20px; }
 
 /* A moment of the day: the question a third of the way down, the action at the bottom. */
-.moment { flex: 1; display: flex; flex-direction: column; animation: moment-in 0.24s cubic-bezier(0.2, 0, 0, 1) both; }
+.moment { flex: 1; display: flex; flex-direction: column; min-width: 0; animation: moment-in 0.24s cubic-bezier(0.2, 0, 0, 1) both; }
 .moment-top { flex: 0.5 1 24px; min-height: 24px; }
 .moment-bottom { flex: 1 1 24px; min-height: 24px; }
 .moment > .eyebrow + .display { margin-top: 14px; }
 .moment > .display + .line-field, .moment > .display + .chips { margin-top: 32px; }
 .with-dot { display: flex; align-items: center; gap: 10px; }
 
-.again { margin-top: 36px; }
-.again .chips { margin-top: 12px; }
-.again .chip { max-width: 280px; }
+.again { margin-top: 36px; min-width: 0; }
+.again-row { position: relative; margin: 6px -28px 0; }
+.again .chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  padding: 6px 28px;
+}
+.again .chips::-webkit-scrollbar { display: none; }
+.again-row[data-left] .chips {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px);
+  mask-image: linear-gradient(to right, transparent 0, #000 36px);
+}
+.again-row[data-right] .chips {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent 100%);
+}
+.again-row[data-left][data-right] .chips {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%);
+}
+.again .chip { flex: none; max-width: 280px; }
+.again-scroll {
+  display: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--muted);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.08);
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+.again-scroll .icon { width: 16px; height: 16px; }
+.again-scroll-left { left: 6px; }
+.again-scroll-right { right: 6px; }
+@media (hover: hover) and (pointer: fine) {
+  .again-scroll { display: inline-flex; }
+  .again-scroll:hover { color: var(--text); border-color: color-mix(in srgb, var(--border) 60%, var(--text)); }
+  .again-scroll:active { transform: translateY(-50%) scale(0.95); }
+}
 .problem { margin-top: 24px; }
 .when-chips { row-gap: 10px; }
 .when-chips + .hint, .time-pick + .hint { margin-top: 24px; }

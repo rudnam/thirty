@@ -137,6 +137,25 @@ test('one tap reuses a past choice, set for later, and changed', async ({ page }
   await page.reload();
 
   await expect(page.getByText('Pick from recent.')).toBeVisible();
+  const againLayout = await page.evaluate(() => {
+    const chips = [...document.querySelectorAll('.again .chip')];
+    return {
+      count: chips.length,
+      tops: [...new Set(chips.map((el) => Math.round(el.getBoundingClientRect().top)))],
+      overflow: document.documentElement.scrollWidth - window.innerWidth,
+    };
+  });
+  expect(againLayout.count).toBeGreaterThan(1);
+  expect(againLayout.tops).toHaveLength(1);
+  expect(againLayout.overflow).toBeLessThanOrEqual(0);
+  const scrollRight = page.getByRole('button', { name: 'Scroll right' });
+  await expect(scrollRight).toBeVisible();
+  await scrollRight.click();
+  await expect.poll(() => page.evaluate(() => document.querySelector('.again .chips').scrollLeft)).toBeGreaterThan(0);
+  const scrollLeft = page.getByRole('button', { name: 'Scroll left' });
+  await expect(scrollLeft).toBeVisible();
+  await scrollLeft.click();
+  await expect.poll(() => page.evaluate(() => document.querySelector('.again .chips').scrollLeft)).toBe(0);
   await page.getByRole('button', { name: 'Sketch', exact: true }).click();
   await expect(what(page)).toHaveValue('Sketch');
   await page.getByRole('button', { name: 'Later today' }).click();
