@@ -175,6 +175,19 @@ export const ja = {
   '{client} wants to read and update your days in Thirty as {email}.': '{client} が {email} としてThirtyの記録を読み書きしようとしています。',
   'Demo accounts cannot connect MCP clients. Create an account to use MCP.': 'デモアカウントではMCPクライアントを接続できません。使うにはアカウントを作成してください。',
   Allow: '許可',
+
+  // Calendar
+  Calendar: 'カレンダー',
+  Connected: '連携中',
+  Disconnect: '連携を解除',
+  Connect: '連携する',
+  'Calendar link': 'カレンダーのリンク',
+  'Connect a calendar to see when you’re free when choosing a time.': 'カレンダーを連携すると、時間を選ぶときに空いている時間がわかります。',
+  'Works with Google, Apple, or Outlook calendar links (.ics).': 'Google、Apple、Outlook のカレンダーリンク（.ics）が使えます。',
+  'Open today': '今日の空き時間',
+  'Your calendar looks open today.': '今日のカレンダーは空いているようです。',
+  'No 30-min openings left on your calendar today.': '今日のカレンダーには30分の空きがありません。',
+  'Looks busy on your calendar. We’ll still remind you then.': 'カレンダーでは予定が入っているようです。時間になればお知らせします。',
 } as const;
 
 // The server's messages, which are written in English (internal/, the
@@ -213,4 +226,9 @@ export const jaServer = {
   'invalid token id': 'トークンIDが正しくありません',
   'unknown client or redirect_uri': '不明なクライアント、またはリダイレクトURIです',
   'invalid code_challenge': 'code_challenge が正しくありません',
+  'enter a valid calendar link (.ics)': '有効なカレンダーリンク（.ics）を入力してください',
+  "couldn't load that calendar link": 'そのカレンダーリンクを読み込めませんでした',
+  "that link doesn't look like a calendar (.ics)": 'そのリンクはカレンダー（.ics）ではないようです',
+  'invalid time zone': 'タイムゾーンが正しくありません',
+  'from must be a time like 07:30': '開始時刻は 07:30 のような形式で指定してください',
 } as const;
