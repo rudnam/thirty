@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title data-ja="Thirty: プライバシーポリシー">Thirty: privacy policy</title>
+<meta name="description" content="What Thirty keeps about you, why, and how to delete it." data-ja-content="Thirtyが保存する情報、その理由、削除の方法。">
+<meta name="theme-color" content="#F4F4F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0B0C" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<!-- The privacy policy, served at /privacy (and /privacy.html). Plain HTML
+     in the introduction's styles; landing.ts shows it in Japanese from each
+     element's data-ja. -->
+<script type="module" src="/src/landing.ts"></script>
+</head>
+<body class="landing">
+<header class="landing-bar">
+  <a class="landing-brand" href="/">
+    <img class="logo" src="/icon.svg" alt="">
+    Thirty
+  </a>
+  <div class="landing-bar-end">
+    <button type="button" class="quiet" id="language-toggle" lang="ja" data-ja="English">日本語</button>
+    <a class="button secondary" href="/app/" data-ja="ログイン">Sign in</a>
+  </div>
+</header>
+
+<main class="landing-section prose">
+  <h1 data-ja="プライバシーポリシー">Privacy policy</h1>
+  <p class="muted" data-ja="2026年12月8日更新">Updated 8 December 2026</p>
+
+  <h2 data-ja="保存するもの">What Thirty keeps</h2>
+  <ul>
+    <li data-ja="アカウント: メールアドレスと、パスワードのハッシュ（パスワードそのものは保存しません）、またはGoogleアカウントでのログイン情報。">Your account: your email address and a hash of your password (never the password itself), or your Google sign-in link.</li>
+    <li data-ja="毎日の記録: その日に選んだこと、取り組む時間、タイマーの記録、任意で残したメモ。">Your days: what you chose for the day, the time you set, your timer sessions, and any optional note you wrote.</li>
+    <li data-ja="設定: 表示言語、1日の時刻、見た目、リマインダーの設定。">Your settings: your language, day moments, appearance, and reminder preferences.</li>
+  </ul>
+  <p data-ja="位置情報、連絡先、広告ID、利用状況の分析データは集めません。広告も、トラッキングもありません。">It doesn't collect your location, contacts, advertising ID or usage analytics, and has no ads or tracking.</p>
+
+  <h2 data-ja="使い道">What it's used for</h2>
+  <p data-ja="あなたに今日のこととこれまでの記録を見せるため、そしてスマホのリマインダーとウィジェットのためだけに使います。メールアドレスは、ログイン、メールアドレスの確認、パスワードの再設定のメールにだけ使います。データを売ったり、第三者と共有したりはしません。">Only to show you your days and thread, and for your phone's reminders and widgets. Your email address is used only to sign you in and to send the emails that confirm it and reset your password. Your data is never sold or shared with anyone else.</p>
+
+  <h2 data-ja="保存場所">Where it's kept</h2>
+  <p data-ja="Amazon Web Services（シドニー）のサーバーに保存し、通信はすべてHTTPSで暗号化されます。データベースは毎晩バックアップされ、バックアップは30日間保存されます。スマホのアプリは、オフラインでも使えるよう、記録と未送信の変更をスマホにも保存します。">On a server at Amazon Web Services (Sydney), and everything sent to it is encrypted (HTTPS). The database is backed up nightly, and backups are kept for 30 days. The Android app also keeps your days and unsent changes on your phone so it works offline.</p>
+
+  <h2 id="delete" data-ja="アカウントとデータの削除">Deleting your account and data</h2>
+  <p data-ja="アプリかウェブサイトで、「設定」→「アカウント」→「アカウントを削除」を選び、パスワードで確認してください。アカウントとすべてのデータ（記録と設定）がすぐに削除されます。バックアップからも30日以内に消えます。">In the app or on the website, open Settings → Account → Delete account, and confirm with your password. Your account and all its data (your days and settings) are deleted at once, and they leave the backups within 30 days.</p>
+  <p><a class="button secondary" href="/app/#/settings" data-ja="ログインして削除する">Sign in to delete your account</a></p>
+
+  <h2 data-ja="お問い合わせ">Contact</h2>
+  <p data-ja="ご質問は、Google PlayのThirtyのページにある開発者のメールアドレスへどうぞ。">For any question, write to the developer's email address on Thirty's Google Play page.</p>
+</main>
+</body>
+</html>

@@ -130,6 +130,8 @@ func webApp(static fs.FS) http.Handler {
 		switch {
 		case name == "" || name == "landing.html":
 			http.ServeFileFS(w, r, static, "landing.html")
+		case name == "privacy" || name == "privacy.html":
+			http.ServeFileFS(w, r, static, "privacy.html")
 		case r.URL.Path == "/app":
 			to := "/app/"
 			if r.URL.RawQuery != "" {

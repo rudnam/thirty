@@ -39,3 +39,10 @@ test('the introduction at / leads to the app at /app/', async ({ page }) => {
   await page.goto('/#/somewhere');
   await expect(page).toHaveURL(/\/app\/#\/somewhere$/);
 });
+
+test('the privacy policy at /privacy is served and translates', async ({ page }) => {
+  await page.goto('/privacy');
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy policy' })).toBeVisible();
+  await page.locator('#language-toggle').click();
+  await expect(page.getByRole('heading', { level: 1, name: 'プライバシーポリシー' })).toBeVisible();
+});
