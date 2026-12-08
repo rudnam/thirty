@@ -33,7 +33,7 @@ export function monthName(month: string, thisYear: number): string {
 }
 
 /** Whether this browser's English writes times in 24 hours (en-GB does); Japanese always does. */
-function is24Hour(): boolean {
+export function is24Hour(): boolean {
   if (ja()) return true;
   try {
     const cycle = new Intl.DateTimeFormat(locale(), { hour: 'numeric' }).resolvedOptions().hourCycle;

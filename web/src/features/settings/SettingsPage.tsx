@@ -4,21 +4,23 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, errorMessage, type ApiToken, type CreatedApiToken, type Me } from '../../api';
 import { TabBar } from '../../components/ui';
 import { LanguagePicker } from '../../components/LanguagePicker';
+import { TimeDialog } from '../../components/TimeDialog';
 import { t } from '../../i18n';
 import { navigate } from '../../router';
-import { MOMENTS } from '../today/model';
+import { MOMENTS, type Moment } from '../today/model';
 import { clockTime, momentName } from '../today/text';
 import { setAppearance, setMoment, usePrefs, type Appearance } from './prefs';
 
 export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: () => void; onDeleted: () => void }) {
   const prefs = usePrefs();
+  const [editing, setEditing] = useState<Moment | null>(null);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') navigate('home');
+      if (e.key === 'Escape' && editing === null) navigate('home');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, []);
+  }, [editing]);
   const appearances: [Appearance, string][] = [
     ['auto', t('Auto')],
     ['light', t('Light')],
@@ -36,25 +38,17 @@ export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: 
           </h2>
           <p className="hint">{t('When “Before work”, “Lunch” and the others are. A day set for one reminds you then.')}</p>
           {MOMENTS.map((m) => (
-            <label key={m} className="setting-row">
+            <div key={m} className="setting-row">
               <span>{momentName(m)}</span>
-              <span className="time-setting">
+              <button
+                type="button"
+                className="time-setting"
+                aria-label={`${momentName(m)}, ${clockTime(prefs.moments[m])}`}
+                onClick={() => setEditing(m)}
+              >
                 {clockTime(prefs.moments[m])}
-                <input
-                  type="time"
-                  value={prefs.moments[m]}
-                  required
-                  onClick={(e) => {
-                    try {
-                      e.currentTarget.showPicker();
-                    } catch {
-                      // Not offered here: typing still works.
-                    }
-                  }}
-                  onChange={(e) => e.target.value && setMoment(m, e.target.value)}
-                />
-              </span>
-            </label>
+              </button>
+            </div>
           ))}
         </section>
         <hr />
@@ -75,8 +69,8 @@ export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: 
               </button>
             ))}
           </div>
-          <div className="setting-row">
-            <span>{t('Language')}</span>
+          <div className="setting-field">
+            <span className="setting-label">{t('Language')}</span>
             <LanguagePicker />
           </div>
         </section>
@@ -102,6 +96,17 @@ export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: 
         </section>
       </main>
       <TabBar current="settings" />
+      {editing && (
+        <TimeDialog
+          title={momentName(editing)}
+          value={prefs.moments[editing]}
+          onPick={(v) => {
+            setMoment(editing, v);
+            setEditing(null);
+          }}
+          onClose={() => setEditing(null)}
+        />
+      )}
     </div>
   );
 }

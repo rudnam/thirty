@@ -1,11 +1,14 @@
 package com.rudnam.thirty.ui.settings
 
+import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -13,6 +16,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
@@ -25,6 +29,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -36,8 +41,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
+import com.rudnam.thirty.AppLanguage
 import com.rudnam.thirty.BuildConfig
 import com.rudnam.thirty.R
+import com.rudnam.thirty.currentAppLanguage
+import com.rudnam.thirty.setAppLanguage
 import com.rudnam.thirty.core.designsystem.component.Eyebrow
 import com.rudnam.thirty.core.designsystem.component.Hairline
 import com.rudnam.thirty.core.designsystem.component.ErrorText
@@ -87,12 +95,8 @@ fun NavGraphBuilder.settingsScreen(onTab: (Tab) -> Unit, onLeaveDemo: () -> Unit
                 viewModel,
                 onTab = onTab,
                 onLeaveDemo = onLeaveDemo,
-                // Android 13+ keeps a language for each app in its own settings; before that the app follows the phone.
-                onLanguage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
-                } else {
-                    null
-                },
+                language = currentAppLanguage(context),
+                onLanguage = { lang -> (context as? Activity)?.let { setAppLanguage(it, lang) } },
                 onExactAlarms = if (!exact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     { context.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.fromParts("package", context.packageName, null))) }
                 } else {
@@ -120,7 +124,8 @@ fun SettingsScreen(
     actions: SettingsActions,
     onTab: (Tab) -> Unit,
     onLeaveDemo: () -> Unit,
-    onLanguage: (() -> Unit)?,
+    language: AppLanguage = AppLanguage.System,
+    onLanguage: (AppLanguage) -> Unit = {},
     /** Alarms on the minute aren't allowed: this asks for them. */
     onExactAlarms: (() -> Unit)? = null,
     onPinTodayWidget: (() -> Unit)? = null,
@@ -137,10 +142,16 @@ fun SettingsScreen(
                     momentName(moment),
                     onClick = { editing = moment },
                     trailing = {
+                        val colors = ThirtyTheme.colors
                         Text(
                             DayText.time(state.moments.of(moment), currentLocale, is24Hour),
-                            style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
-                            color = ThirtyTheme.colors.muted,
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                            color = colors.text,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(colors.surface)
+                                .border(1.dp, colors.border, CircleShape)
+                                .padding(horizontal = 14.dp, vertical = 6.dp),
                         )
                     },
                 )
@@ -156,7 +167,15 @@ fun SettingsScreen(
                 selected = choices.indexOf(state.appearance),
                 onSelect = { actions.setAppearance(choices[it]) },
             )
-            SettingRow(stringResource(R.string.language), detail = stringResource(R.string.language_device), onClick = onLanguage)
+            Spacer(Modifier.height(14.dp))
+            Text(stringResource(R.string.language), style = MaterialTheme.typography.bodyLarge, color = ThirtyTheme.colors.text)
+            Spacer(Modifier.height(8.dp))
+            val languages = listOf(AppLanguage.System, AppLanguage.English, AppLanguage.Japanese)
+            Segmented(
+                options = listOf(stringResource(R.string.appearance_auto), "English", "日本語"),
+                selected = languages.indexOf(language),
+                onSelect = { onLanguage(languages[it]) },
+            )
         }
         if (onPinTodayWidget != null || onPinThreadWidget != null) {
             Section(stringResource(R.string.widgets_section)) {
@@ -197,10 +216,15 @@ fun SettingsScreen(
         Hint(stringResource(R.string.version, version), Modifier.padding(start = 8.dp))
     }
     editing?.let { moment ->
-        TimeDialog(state.moments.of(moment), onPick = {
-            editing = null
-            actions.setMoment(moment, it)
-        }, onDismiss = { editing = null })
+        TimeDialog(
+            state.moments.of(moment),
+            onPick = {
+                editing = null
+                actions.setMoment(moment, it)
+            },
+            onDismiss = { editing = null },
+            title = momentName(moment),
+        )
     }
     if (state.deleting && me != null) DeleteDialog(state, me.hasPassword, me.email, actions)
 }

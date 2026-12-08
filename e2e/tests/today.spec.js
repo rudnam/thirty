@@ -143,8 +143,10 @@ test('one tap reuses a past choice, set for later, and changed', async ({ page }
   await expect(page.getByRole('heading', { name: 'When?' })).toBeVisible();
   await expect(page.getByText('Sketch', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Pick a time' }).click();
-  await page.getByLabel('Time').fill('19:30');
-  await page.getByRole('button', { name: 'OK' }).click();
+  await page.getByRole('textbox', { name: 'Hour' }).fill('7');
+  await page.getByRole('textbox', { name: 'Minute' }).fill('30');
+  await page.getByRole('radio', { name: 'PM' }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.getByRole('button', { name: 'Set for 7:30 pm' }).click();
 
   // The days before today show above it.
@@ -215,12 +217,18 @@ test.describe('validation', () => {
     await expect(page.getByRole('alert')).toHaveText("what you'll do must be 1 to 140 characters");
 
     await page.getByRole('link', { name: 'Settings' }).click();
-    await page.getByLabel('Language').selectOption('ja');
+    await page.getByRole('button', { name: /^Before work/ }).click();
+    await page.getByRole('textbox', { name: 'Hour' }).fill('8');
+    await page.getByRole('textbox', { name: 'Minute' }).fill('15');
+    await page.getByRole('radio', { name: 'AM' }).click();
+    await page.getByRole('button', { name: 'OK', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Before work, 8:15 am' })).toBeVisible();
+    await page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: '日本語' }).click();
     await page.getByRole('link', { name: '今日', exact: true }).click();
     await page.getByRole('button', { name: '変更' }).click();
     await page.getByRole('button', { name: '今日のあとで' }).click();
     await page.getByRole('button', { name: /^仕事の前/ }).click();
-    await page.getByRole('button', { name: '仕事の前 · 7:30に設定' }).click();
+    await page.getByRole('button', { name: '仕事の前 · 8:15に設定' }).click();
     await expect(page.getByRole('alert')).toHaveText('やることは1〜140文字にしてください');
   });
 
@@ -242,7 +250,11 @@ test.describe('validation', () => {
 test('the named moments follow Settings', async ({ page }) => {
   await signUp(page);
   await page.getByRole('link', { name: 'Settings' }).click();
-  await page.getByLabel('After work').fill('17:30');
+  await page.getByRole('button', { name: /^After work/ }).click();
+  await page.getByRole('textbox', { name: 'Hour' }).fill('5');
+  await page.getByRole('textbox', { name: 'Minute' }).fill('30');
+  await page.getByRole('radio', { name: 'PM' }).click();
+  await page.getByRole('button', { name: 'OK', exact: true }).click();
   await page.getByRole('link', { name: 'Today', exact: true }).click();
   await what(page).fill('Walk, no phone');
   await page.getByRole('button', { name: 'Later today' }).click();

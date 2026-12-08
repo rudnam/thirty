@@ -1,5 +1,6 @@
 package com.rudnam.thirty
 
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -38,6 +39,10 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var googleReturns: GoogleReturns
 
     @Inject lateinit var playUpdates: PlayStoreUpdates
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(wrapLocaleContext(newBase))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val splash = installSplashScreen()

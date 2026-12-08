@@ -97,6 +97,9 @@ for (const [name, viewport] of [
     await shot('12-settings');
 
     // Dark, as the device or the setting says.
+    await page.getByRole('button', { name: /^After work/ }).click();
+    await shot('12b-time-dialog');
+    await page.getByRole('button', { name: 'Cancel' }).click();
     await page.getByRole('radio', { name: 'Dark' }).click();
     await page.getByRole('link', { name: 'Today', exact: true }).click();
     await expect(page.getByText('5 of 6 days this month.')).toBeVisible();
@@ -108,7 +111,7 @@ for (const [name, viewport] of [
     await page.getByRole('link', { name: 'Today', exact: true }).click();
     await page.getByRole('link', { name: 'Settings' }).click();
     await page.getByRole('radio', { name: 'Light' }).click();
-    await page.getByLabel('Language').selectOption('ja');
+    await page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: '日本語' }).click();
     await page.getByRole('link', { name: '今日', exact: true }).click();
     await expect(page.getByText('今月は6日中5日。')).toBeVisible();
     await shot('15-finished-ja');
@@ -128,7 +131,7 @@ test('the day in Japanese, chosen and paused, at phone width', async ({ page }) 
   await signUp(page);
   await seedDays(page, 'ja');
   await page.getByRole('link', { name: 'Settings' }).click();
-  await page.getByLabel('Language').selectOption('ja');
+  await page.getByRole('radiogroup', { name: 'Language' }).getByRole('radio', { name: '日本語' }).click();
   await page.getByRole('link', { name: '今日', exact: true }).click();
   await expect(page.getByText('もう一度', { exact: true })).toBeVisible();
   await shot('20-choose-ja');

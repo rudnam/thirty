@@ -17,6 +17,11 @@
     <string name="hours_minutes">%1$d時間%2$d分</string>
     <string name="time_ok">OK</string>
     <string name="time_cancel">キャンセル</string>
+    <string name="time_dialog_title">時刻を選ぶ</string>
+    <string name="time_hour_up">時間を増やす</string>
+    <string name="time_hour_down">時間を減らす</string>
+    <string name="time_minute_up">分を増やす</string>
+    <string name="time_minute_down">分を減らす</string>
     <string name="tab_today">今日</string>
     <string name="tab_thread">これまで</string>
     <string name="tab_settings">設定</string>

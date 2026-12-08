@@ -30,7 +30,8 @@ export function deviceLanguage(): Language {
   return 'en';
 }
 
-let current: Language = saved() ?? deviceLanguage();
+let picked: Language | null = saved();
+let current: Language = picked ?? deviceLanguage();
 const listeners = new Set<() => void>();
 document.documentElement.lang = current;
 
@@ -41,11 +42,13 @@ export function language(): Language {
 
 /** The language the person picked, or null to follow the device. */
 export function pickedLanguage(): Language | null {
-  return saved();
+  return picked;
 }
 
 /** Picks a language (null: follow the device) and redraws everything that uses it. */
 export function setLanguage(l: Language | null) {
+  const prevPicked = picked;
+  picked = l;
   try {
     if (l) localStorage.setItem(storageKey, l);
     else localStorage.removeItem(storageKey);
@@ -53,7 +56,7 @@ export function setLanguage(l: Language | null) {
     // Not kept, but still used until the page is closed.
   }
   const next = l ?? deviceLanguage();
-  if (next === current) return;
+  if (l === prevPicked && next === current) return;
   current = next;
   document.documentElement.lang = next;
   for (const f of listeners) f();

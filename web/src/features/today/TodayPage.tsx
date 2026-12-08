@@ -15,6 +15,7 @@ import {
 import { act, settleDays, sync, useDays, type Problem } from './store';
 import { notifyTimeUp, playTimeUpChime } from './chime';
 import { clock, clockTime, clockUp, inDuration, longDate, momentName, whenText } from './text';
+import { TimeDialog } from '../../components/TimeDialog';
 
 /** The time now, ticking every `every` ms. */
 function useNow(every: number): number {
@@ -369,21 +370,16 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
           </Chip>
         </div>
         {picking && (
-          <form
-            className="time-pick"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (!time) return;
+          <TimeDialog
+            title={t('Pick a time')}
+            value={time}
+            onPick={(v) => {
+              setTime(v);
               setPicking(false);
-              if (draftAt !== time) props.pickWhen(time);
+              if (draftAt !== v) props.pickWhen(v);
             }}
-          >
-            <input type="time" aria-label={t('Time')} value={time} required onChange={(e) => setTime(e.target.value)} />
-            <button type="submit" className="secondary">
-              {t('OK')}
-            </button>
-            <Quiet onClick={() => setPicking(false)}>{t('Cancel')}</Quiet>
-          </form>
+            onClose={() => setPicking(false)}
+          />
         )}
         <p className="hint">{draftAt ? t('We’ll remind you then.') : t('Or leave it open for any time today.')}</p>
         <div className="moment-bottom" />
