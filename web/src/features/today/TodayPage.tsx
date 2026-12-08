@@ -1,9 +1,9 @@
 // The day: choosing what and when, the chosen thing waiting, the half hour,
 // the one line, and the calm after. The Android app's Today screen
 // (android/feature/today), moment for moment and word for word.
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import type { Day } from '../../api';
-import { Chip, EmberDot, Hairline, IconLink, icons, Primary, Quiet, TabBar } from '../../components/ui';
+import { Chip, EmberDot, Hairline, Icon, IconLink, icons, Primary, Quiet, TabBar } from '../../components/ui';
 import { t, tn } from '../../i18n';
 import { href } from '../../router';
 import { skipLine, usePrefs } from '../settings/prefs';
@@ -274,6 +274,70 @@ interface Choosing {
   startNow: () => void;
 }
 
+/** Single horizontally scrollable row of recent targets, with desktop scroll chevrons and wheel-to-horizontal support. */
+function AgainRow({ targets, onPick }: { targets: string[]; onPick: (target: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [canLeft, setCanLeft] = useState(false);
+  const [canRight, setCanRight] = useState(false);
+
+  const syncScroll = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setCanLeft(el.scrollLeft > 1);
+    setCanRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 1);
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    syncScroll();
+    const ro = new ResizeObserver(syncScroll);
+    ro.observe(el);
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || e.deltaY === 0) return;
+      if (el.scrollWidth <= el.clientWidth) return;
+      const atStart = el.scrollLeft <= 0 && e.deltaY < 0;
+      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && e.deltaY > 0;
+      if (atStart || atEnd) return;
+      e.preventDefault();
+      el.scrollLeft += e.deltaY;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('wheel', onWheel);
+    };
+  }, [targets, syncScroll]);
+
+  function nudge(dir: -1 | 1) {
+    const el = ref.current;
+    if (!el) return;
+    el.scrollBy({ left: dir * Math.max(160, Math.round(el.clientWidth * 0.65)), behavior: 'smooth' });
+  }
+
+  return (
+    <div className="again-row" data-left={canLeft || undefined} data-right={canRight || undefined}>
+      <div className="chips" ref={ref} onScroll={syncScroll}>
+        {targets.map((target) => (
+          <Chip key={target} onClick={() => onPick(target)}>
+            {target}
+          </Chip>
+        ))}
+      </div>
+      {canLeft && (
+        <button type="button" className="again-scroll again-scroll-left" aria-label={t('Scroll left')} onClick={() => nudge(-1)}>
+          <Icon path={icons.back} />
+        </button>
+      )}
+      {canRight && (
+        <button type="button" className="again-scroll again-scroll-right" aria-label={t('Scroll right')} onClick={() => nudge(1)}>
+          <Icon path={icons.forward} />
+        </button>
+      )}
+    </div>
+  );
+}
+
 function What(props: Choosing & { today: string; now: number; chosenBefore: string[]; problem: Problem | null; banners?: ReactNode }) {
   const { today, now, draft, changing, chosenBefore: again, problem, banners } = props;
   const hour = new Date(now).getHours();
@@ -314,13 +378,7 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
             <p className="eyebrow" id="again-label">
               {t('Again')}
             </p>
-            <div className="chips">
-              {again.map((target) => (
-                <Chip key={target} onClick={() => props.again(target)}>
-                  {target}
-                </Chip>
-              ))}
-            </div>
+            <AgainRow targets={again} onPick={props.again} />
             <p className="hint faint">{t('Pick from recent.')}</p>
           </section>
         )}

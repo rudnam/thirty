@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -58,6 +59,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -304,7 +306,6 @@ private fun RecentThread(state: TodayUiState, modifier: Modifier = Modifier) {
 
 // ---------- choosing ----------
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone: ZoneId, tabs: @Composable () -> Unit, banners: @Composable () -> Unit) {
     val hour = now.atZone(zone).hour
@@ -350,7 +351,34 @@ private fun What(state: TodayUiState, actions: TodayActions, now: Instant, zone:
                 Spacer(Modifier.height(36.dp))
                 Eyebrow(stringResource(R.string.again))
                 Spacer(Modifier.height(12.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val scroll = rememberScrollState()
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            drawContent()
+                            val edge = 24.dp.toPx()
+                            if (scroll.canScrollBackward) {
+                                drawRect(
+                                    Brush.horizontalGradient(0f to Color.Transparent, 1f to Color.Black, startX = 0f, endX = edge),
+                                    topLeft = Offset.Zero,
+                                    size = Size(edge, size.height),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                            if (scroll.canScrollForward) {
+                                drawRect(
+                                    Brush.horizontalGradient(0f to Color.Black, 1f to Color.Transparent, startX = size.width - edge, endX = size.width),
+                                    topLeft = Offset(size.width - edge, 0f),
+                                    size = Size(edge, size.height),
+                                    blendMode = BlendMode.DstIn,
+                                )
+                            }
+                        }
+                        .horizontalScroll(scroll),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     state.again.forEach { target ->
                         Chip(
                             target,
