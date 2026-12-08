@@ -2,7 +2,7 @@
 // the one line, and the calm after. The Android app's Today screen
 // (android/feature/today), moment for moment and word for word.
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import type { Day } from '../../api';
+import { api, type CalendarFree, type CalendarInterval, type Day } from '../../api';
 import { Chip, EmberDot, Hairline, Icon, IconLink, icons, Primary, Quiet, TabBar } from '../../components/ui';
 import { t, tn } from '../../i18n';
 import { href } from '../../router';
@@ -125,7 +125,7 @@ export function TodayPage({ banners }: { banners?: ReactNode }) {
         />
       );
     case 'when':
-      return <WhenStep today={today} moments={prefs.moments} {...choosing} />;
+      return <WhenStep today={today} now={now} moments={prefs.moments} {...choosing} />;
     case 'chosen':
       return (
         <Chosen
@@ -397,12 +397,45 @@ function What(props: Choosing & { today: string; now: number; chosenBefore: stri
   );
 }
 
-function WhenStep(props: Choosing & { today: string; moments: Moments }) {
-  const { today, moments, draft, draftAt } = props;
+function toMinutes(hhmm: string): number {
+  const [h, m] = hhmm.split(':').map(Number);
+  return h * 60 + m;
+}
+
+function overlapsBusy(startHHMM: string, busy: CalendarInterval[]): boolean {
+  const s = toMinutes(startHHMM);
+  const e = s + 30;
+  return busy.some((b) => s < toMinutes(b.end) && e > toMinutes(b.start));
+}
+
+function WhenStep(props: Choosing & { today: string; now: number; moments: Moments }) {
+  const { today, now, moments, draft, draftAt } = props;
   const [picking, setPicking] = useState(false);
+  const [cal, setCal] = useState<CalendarFree | null>(null);
   const picked = draftAt && !MOMENTS.includes(draftAt as never) ? draftAt : null;
   const [time, setTime] = useState(picked ?? '19:30');
   const label = whenText(draftAt, moments);
+
+  useEffect(() => {
+    let cancelled = false;
+    const d = new Date(now);
+    const from = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    api.calendarFree(today, tz, from).then(
+      (res) => {
+        if (!cancelled) setCal(res);
+      },
+      () => {
+        // Calendar hints are optional; ignore network failures quietly.
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+    // Fetch once per WhenStep mount / day change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [today]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !picking) props.back();
@@ -410,6 +443,11 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [picking, props]);
+
+  const busy = cal?.connected && !cal.unavailable ? cal.busy : [];
+  const selectedTime = whenTime(draftAt, moments);
+  const selectedBusy = Boolean(selectedTime && overlapsBusy(selectedTime, busy));
+
   return (
     <Frame bar={<BackBar today={today} onBack={props.back} />}>
       <div key="when" className="moment">
@@ -418,7 +456,13 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
         <h1 className="display">{t('When?')}</h1>
         <div className="chips when-chips">
           {MOMENTS.map((m) => (
-            <Chip key={m} selected={draftAt === m} detail={clockTime(moments[m])} onClick={() => props.pickWhen(m)}>
+            <Chip
+              key={m}
+              selected={draftAt === m}
+              dim={Boolean(cal?.connected && !cal.unavailable && overlapsBusy(moments[m], busy))}
+              detail={clockTime(moments[m])}
+              onClick={() => props.pickWhen(m)}
+            >
               {momentName(m)}
             </Chip>
           ))}
@@ -426,6 +470,26 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
             {picked ? clockTime(picked) : t('Pick a time')}
           </Chip>
         </div>
+        {cal?.connected && !cal.unavailable && (
+          <>
+            {cal.busy.length > 0 && cal.free.length > 0 && (
+              <div className="open-today">
+                <p className="eyebrow">{t('Open today')}</p>
+                <div className="chips">
+                  {cal.free.slice(0, 4).map((slot) => (
+                    <Chip key={`${slot.start}-${slot.end}`} selected={draftAt === slot.start} onClick={() => props.pickWhen(slot.start)}>
+                      {`${clockTime(slot.start)} – ${clockTime(slot.end)}`}
+                    </Chip>
+                  ))}
+                </div>
+              </div>
+            )}
+            {cal.busy.length === 0 && <p className="hint calendar-hint">{t('Your calendar looks open today.')}</p>}
+            {cal.busy.length > 0 && cal.free.length === 0 && (
+              <p className="hint calendar-hint">{t('No 30-min openings left on your calendar today.')}</p>
+            )}
+          </>
+        )}
         {picking && (
           <form
             className="time-pick"
@@ -443,7 +507,13 @@ function WhenStep(props: Choosing & { today: string; moments: Moments }) {
             <Quiet onClick={() => setPicking(false)}>{t('Cancel')}</Quiet>
           </form>
         )}
-        <p className="hint">{draftAt ? t('We’ll remind you then.') : t('Or leave it open for any time today.')}</p>
+        <p className="hint">
+          {selectedBusy
+            ? t('Looks busy on your calendar. We’ll still remind you then.')
+            : draftAt
+              ? t('We’ll remind you then.')
+              : t('Or leave it open for any time today.')}
+        </p>
         <div className="moment-bottom" />
         <Primary onClick={props.choose}>{label ? t('Set for {when}', { when: label }) : t('Any time today')}</Primary>
       </div>

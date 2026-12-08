@@ -538,3 +538,9 @@ a.primary { text-decoration: none; }
 .token-name { font-size: 15px; font-weight: 500; overflow-wrap: anywhere; }
 .token-prefix { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
 .token-revoke { color: var(--danger); flex: none; }
+
+/* ---------- calendar hints ---------- */
+.chip-dim:not([aria-pressed='true']) { opacity: 0.48; }
+.open-today { margin-top: 22px; display: flex; flex-direction: column; gap: 10px; }
+.open-today + .hint, .calendar-hint + .hint { margin-top: 14px; }
+.calendar-hint { margin-top: 10px; }

@@ -75,9 +75,21 @@ export function Quiet({ children, onClick, disabled }: { children: ReactNode; on
 }
 
 /** A choice among a few, as a small pill: on, it's ink; off, a sheet. */
-export function Chip({ children, detail, selected, onClick }: { children: ReactNode; detail?: string; selected?: boolean; onClick: () => void }) {
+export function Chip({
+  children,
+  detail,
+  selected,
+  dim,
+  onClick,
+}: {
+  children: ReactNode;
+  detail?: string;
+  selected?: boolean;
+  dim?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <button type="button" className="chip" aria-pressed={selected ?? false} onClick={onClick}>
+    <button type="button" className={dim ? 'chip chip-dim' : 'chip'} aria-pressed={selected ?? false} onClick={onClick}>
       <span className="chip-text">{children}</span>
       {detail && (
         <>
