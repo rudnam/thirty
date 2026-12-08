@@ -75,7 +75,7 @@ func (s *TokenStore) Create(ctx context.Context, userID int64, name string) (Cre
 		return CreatedToken{}, httpx.Errorf(http.StatusBadRequest, "token name must be 1 to %d characters", maxTokenNameLen)
 	}
 	var count int
-	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM api_tokens WHERE user_id = $1`, userID).Scan(&count); err != nil {
+	if err := s.db.QueryRowContext(ctx, `SELECT count(*) FROM api_tokens WHERE user_id = $1 AND oauth_client_id IS NULL`, userID).Scan(&count); err != nil {
 		return CreatedToken{}, err
 	}
 	if count >= maxTokensPerUser {
@@ -117,6 +117,54 @@ func (s *TokenStore) Delete(ctx context.Context, userID, id int64) error {
 	return nil
 }
 
+// createOAuthToken stores a time-limited OAuth access token in api_tokens so it
+// appears in Settings and can be revoked there.
+func (s *TokenStore) createOAuthToken(ctx context.Context, userID int64, clientID, name string, expiresAt time.Time) (int64, string, error) {
+	rawBytes := make([]byte, 32)
+	if _, err := rand.Read(rawBytes); err != nil {
+		return 0, "", err
+	}
+	secret := tokenPrefix + base64.RawURLEncoding.EncodeToString(rawBytes)
+	sum := sha256.Sum256([]byte(secret))
+	prefix := secret[:12]
+
+	var id int64
+	err := s.db.QueryRowContext(ctx, `
+		INSERT INTO api_tokens (user_id, name, token_hash, token_prefix, expires_at, oauth_client_id)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id`,
+		userID, name, sum[:], prefix, expiresAt, clientID).Scan(&id)
+	return id, secret, err
+}
+
+// rotateOAuthToken replaces the secret and expiry of an existing OAuth access token.
+func (s *TokenStore) rotateOAuthToken(ctx context.Context, tokenID, userID int64, expiresAt time.Time) (string, error) {
+	rawBytes := make([]byte, 32)
+	if _, err := rand.Read(rawBytes); err != nil {
+		return "", err
+	}
+	secret := tokenPrefix + base64.RawURLEncoding.EncodeToString(rawBytes)
+	sum := sha256.Sum256([]byte(secret))
+	prefix := secret[:12]
+
+	res, err := s.db.ExecContext(ctx, `
+		UPDATE api_tokens
+		SET token_hash = $1, token_prefix = $2, expires_at = $3
+		WHERE id = $4 AND user_id = $5`,
+		sum[:], prefix, expiresAt, tokenID, userID)
+	if err != nil {
+		return "", err
+	}
+	n, err := res.RowsAffected()
+	if err != nil {
+		return "", err
+	}
+	if n == 0 {
+		return "", db.ErrNotFound
+	}
+	return secret, nil
+}
+
 // Authenticate verifies rawToken and returns its owning userID, or db.ErrNotFound.
 func (s *TokenStore) Authenticate(ctx context.Context, rawToken string) (int64, error) {
 	if rawToken == "" {
@@ -125,7 +173,7 @@ func (s *TokenStore) Authenticate(ctx context.Context, rawToken string) (int64, 
 	sum := sha256.Sum256([]byte(rawToken))
 	var tokenID, userID int64
 	err := s.db.QueryRowContext(ctx,
-		`SELECT id, user_id FROM api_tokens WHERE token_hash = $1`, sum[:]).Scan(&tokenID, &userID)
+		`SELECT id, user_id FROM api_tokens WHERE token_hash = $1 AND (expires_at IS NULL OR expires_at > now())`, sum[:]).Scan(&tokenID, &userID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, db.ErrNotFound
 	}

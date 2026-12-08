@@ -37,7 +37,7 @@ func SecurityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Frame-Options", "DENY")
-		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/mcp" {
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/mcp" || strings.HasPrefix(r.URL.Path, "/oauth/") {
 			h.Set("Cache-Control", "no-store")
 		}
 		next.ServeHTTP(w, r)
@@ -73,6 +73,32 @@ func AllowApp(next http.Handler) http.Handler {
 	})
 }
 
+// AllowMCP permits cross-origin requests from browser-based MCP clients and
+// inspectors to the public OAuth discovery/registration/token endpoints and /mcp.
+// None of these endpoints read session cookies.
+func AllowMCP(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/.well-known/oauth-protected-resource",
+			"/.well-known/oauth-protected-resource/mcp",
+			"/.well-known/oauth-authorization-server",
+			"/oauth/register",
+			"/oauth/token",
+			"/mcp":
+			h := w.Header()
+			h.Set("Access-Control-Allow-Origin", "*")
+			h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, MCP-Protocol-Version")
+			h.Set("Access-Control-Max-Age", "86400")
+			if r.Method == http.MethodOptions {
+				w.WriteHeader(http.StatusNoContent)
+				return
+			}
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 // CheckOrigin refuses cross-site requests that change data (CSRF). The
 // session cookie is SameSite=Lax already; this is a second, independent check.
 // publicOrigin (may be empty) is accepted even if a proxy rewrites Host.
@@ -82,8 +108,8 @@ func CheckOrigin(publicOrigin string) func(http.Handler) http.Handler {
 			switch r.Method {
 			case http.MethodGet, http.MethodHead, http.MethodOptions:
 			default:
-				if r.URL.Path == "/mcp" {
-					break // authenticated solely by Bearer token, never cookies
+				if r.URL.Path == "/mcp" || r.URL.Path == "/oauth/register" || r.URL.Path == "/oauth/token" {
+					break // authenticated by Bearer token or public OAuth endpoints; never cookies
 				}
 				if origin := r.Header.Get("Origin"); origin != "" {
 					if !sameOrigin(origin, r.Host, publicOrigin) {

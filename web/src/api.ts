@@ -116,6 +116,15 @@ export const api = {
   tokens: () => request<{ tokens: ApiToken[] }>('GET', '/api/tokens'),
   createToken: (name: string) => request<CreatedApiToken>('POST', '/api/tokens', { name }),
   deleteToken: (id: number) => request<void>('DELETE', `/api/tokens/${id}`),
+
+  /** MCP OAuth 2.1 consent. */
+  oauthClient: (clientId: string, redirectUri: string) =>
+    request<{ client_id: string; client_name: string; redirect_uri: string }>(
+      'GET',
+      `/api/oauth/client?client_id=${encodeURIComponent(clientId)}&redirect_uri=${encodeURIComponent(redirectUri)}`,
+    ),
+  oauthApprove: (body: { client_id: string; redirect_uri: string; code_challenge: string; state: string; scope: string }) =>
+    request<{ redirect_to: string }>('POST', '/api/oauth/approve', body),
 };
 
 /** A message to show for any thrown value, in the language in use. */

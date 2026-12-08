@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, ApiError, errorMessage, type Me } from './api';
 import { AuthForm } from './components/AuthForm';
 import { LanguageSwitch } from './components/LanguagePicker';
+import { McpAuthorize } from './components/McpAuthorize';
 import { ResetPasswordForm } from './components/ResetPasswordForm';
 import { SettingsPage } from './features/settings/SettingsPage';
 import { ThreadPage } from './features/thread/ThreadPage';
@@ -86,10 +87,24 @@ export function App() {
     if (account) openDays(account, account === 'demo');
   }, [account]);
 
+  // Preserve #/mcp-authorize?... across Google sign-in redirects.
+  useEffect(() => {
+    if (session.status === 'signed-out' && route.page === 'mcp-authorize') {
+      sessionStorage.setItem('postAuthHash', location.hash);
+    } else if (session.status === 'signed-in' && route.page === 'home') {
+      const saved = sessionStorage.getItem('postAuthHash');
+      if (saved) {
+        sessionStorage.removeItem('postAuthHash');
+        location.hash = saved;
+      }
+    }
+  }, [session.status, route.page]);
+
   // The emailed reset link, whether or not this browser is signed in.
   const resetting = route.page === 'reset' && (session.status === 'signed-in' || session.status === 'signed-out');
+  const authorizingMcp = route.page === 'mcp-authorize' && session.status === 'signed-in';
 
-  if (session.status === 'signed-in' && !resetting) {
+  if (session.status === 'signed-in' && !resetting && !authorizingMcp) {
     const me = session.me;
     if (route.page === 'thread') return <ThreadPage />;
     if (route.page === 'settings')
@@ -148,7 +163,8 @@ export function App() {
             onCancel={() => replaceRoute('home')}
           />
         )}
-        {!resetting && session.status === 'signed-out' && (
+        {authorizingMcp && <McpAuthorize me={session.me} params={route.params} />}
+        {!resetting && !authorizingMcp && session.status === 'signed-out' && (
           <AuthForm
             key={`${session.mode}-${session.notice?.message}`}
             mode={session.mode}

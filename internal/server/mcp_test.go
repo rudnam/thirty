@@ -2,9 +2,12 @@ package server_test
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -358,4 +361,232 @@ func TestMCPProtocolAndTools(t *testing.T) {
 		t.Fatalf("api/days after MCP: %d %+v", code, alicePage)
 	}
 	_ = time.Second
+}
+
+func TestMCPOAuthFlow(t *testing.T) {
+	ts := newTestServer(t, func(c *config.Config) {
+		c.Demo = true
+	})
+	alice := newClient(t, ts)
+	alice.signup("oauth-alice@example.com")
+
+	// 1. 401 on /mcp advertises resource_metadata in WWW-Authenticate.
+	req, _ := http.NewRequest("POST", ts.URL+"/mcp", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"ping"}`))
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != 401 || !strings.Contains(resp.Header.Get("WWW-Authenticate"), "/.well-known/oauth-protected-resource") {
+		t.Fatalf("expected 401 with resource_metadata, got %d %q", resp.StatusCode, resp.Header.Get("WWW-Authenticate"))
+	}
+
+	// 2. CORS preflight on /.well-known/oauth-protected-resource and /mcp.
+	for _, p := range []string{"/.well-known/oauth-protected-resource", "/oauth/register", "/oauth/token", "/mcp"} {
+		optReq, _ := http.NewRequest("OPTIONS", ts.URL+p, nil)
+		optResp, err := http.DefaultClient.Do(optReq)
+		if err != nil {
+			t.Fatal(err)
+		}
+		optResp.Body.Close()
+		if optResp.StatusCode != 204 || optResp.Header.Get("Access-Control-Allow-Origin") != "*" {
+			t.Errorf("OPTIONS %s: status=%d cors=%q", p, optResp.StatusCode, optResp.Header.Get("Access-Control-Allow-Origin"))
+		}
+	}
+
+	// 3. Discovery metadata endpoints.
+	var prm struct {
+		Resource             string   `json:"resource"`
+		AuthorizationServers []string `json:"authorization_servers"`
+	}
+	if code := alice.do("GET", "/.well-known/oauth-protected-resource", nil, &prm); code != 200 || !strings.HasSuffix(prm.Resource, "/mcp") || len(prm.AuthorizationServers) != 1 {
+		t.Fatalf("protected resource metadata: %d %+v", code, prm)
+	}
+	if code := alice.do("GET", "/.well-known/oauth-protected-resource/mcp", nil, &prm); code != 200 {
+		t.Fatalf("protected resource metadata /mcp: %d", code)
+	}
+	var asm struct {
+		AuthorizationEndpoint string `json:"authorization_endpoint"`
+		TokenEndpoint         string `json:"token_endpoint"`
+		RegistrationEndpoint  string `json:"registration_endpoint"`
+	}
+	if code := alice.do("GET", "/.well-known/oauth-authorization-server", nil, &asm); code != 200 || asm.TokenEndpoint == "" || asm.RegistrationEndpoint == "" {
+		t.Fatalf("auth server metadata: %d %+v", code, asm)
+	}
+
+	// 4. Dynamic Client Registration: reject invalid redirect URIs, accept valid ones.
+	if code := alice.do("POST", "/oauth/register", map[string]any{
+		"client_name":   "Bad",
+		"redirect_uris": []string{"http://evil.example.com/callback"},
+	}, nil); code != 400 {
+		t.Errorf("non-localhost http redirect_uri: %d, want 400", code)
+	}
+	var reg struct {
+		ClientID   string `json:"client_id"`
+		ClientName string `json:"client_name"`
+	}
+	if code := alice.do("POST", "/oauth/register", map[string]any{
+		"client_name":   "Claude Code",
+		"redirect_uris": []string{"http://127.0.0.1:41234/callback"},
+		"grant_types":   []string{"authorization_code", "refresh_token"},
+	}, &reg); code != 201 || !strings.HasPrefix(reg.ClientID, "mcp_") {
+		t.Fatalf("register client: %d %+v", code, reg)
+	}
+
+	// 5. /oauth/authorize rejects unregistered redirect_uri and redirects valid requests to /app/#/mcp-authorize.
+	noRedirect := &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	badAuthResp, err := noRedirect.Get(ts.URL + "/oauth/authorize?client_id=" + reg.ClientID + "&redirect_uri=http://127.0.0.1:9999/other")
+	if err != nil {
+		t.Fatal(err)
+	}
+	badAuthResp.Body.Close()
+	if badAuthResp.StatusCode != 400 {
+		t.Errorf("unregistered redirect_uri: %d, want 400", badAuthResp.StatusCode)
+	}
+
+	verifier := "test-pkce-verifier-with-enough-entropy-0123456789"
+	sum := sha256.Sum256([]byte(verifier))
+	challenge := base64.RawURLEncoding.EncodeToString(sum[:])
+	authURL := fmt.Sprintf("%s/oauth/authorize?response_type=code&client_id=%s&redirect_uri=%s&code_challenge=%s&code_challenge_method=S256&state=xyz&scope=mcp",
+		ts.URL, url.QueryEscape(reg.ClientID), url.QueryEscape("http://127.0.0.1:41234/callback"), url.QueryEscape(challenge))
+	authResp, err := noRedirect.Get(authURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	authResp.Body.Close()
+	if authResp.StatusCode != 302 || !strings.HasPrefix(authResp.Header.Get("Location"), "/app/#/mcp-authorize?") {
+		t.Fatalf("authorize redirect: %d %q", authResp.StatusCode, authResp.Header.Get("Location"))
+	}
+
+	// 6. Demo accounts cannot approve OAuth clients; regular user can.
+	demo := newClient(t, ts)
+	demo.do("POST", "/api/demo", map[string]string{"tz": "UTC"}, nil)
+	if code := demo.do("GET", "/api/oauth/client?client_id="+reg.ClientID+"&redirect_uri="+url.QueryEscape("http://127.0.0.1:41234/callback"), nil, nil); code != 403 {
+		t.Errorf("demo oauthClient: %d, want 403", code)
+	}
+
+	var clientInfo struct {
+		ClientName string `json:"client_name"`
+	}
+	if code := alice.do("GET", "/api/oauth/client?client_id="+reg.ClientID+"&redirect_uri="+url.QueryEscape("http://127.0.0.1:41234/callback"), nil, &clientInfo); code != 200 || clientInfo.ClientName != "Claude Code" {
+		t.Fatalf("alice oauthClient: %d %+v", code, clientInfo)
+	}
+
+	var approveResp struct {
+		RedirectTo string `json:"redirect_to"`
+	}
+	if code := alice.do("POST", "/api/oauth/approve", map[string]string{
+		"client_id":      reg.ClientID,
+		"redirect_uri":   "http://127.0.0.1:41234/callback",
+		"code_challenge": challenge,
+		"state":          "xyz",
+		"scope":          "mcp",
+	}, &approveResp); code != 200 {
+		t.Fatalf("approve: %d", code)
+	}
+	u, err := url.Parse(approveResp.RedirectTo)
+	if err != nil || u.Query().Get("state") != "xyz" || u.Query().Get("code") == "" {
+		t.Fatalf("unexpected redirect_to: %q (%v)", approveResp.RedirectTo, err)
+	}
+	codeVal := u.Query().Get("code")
+
+	// 7. Token exchange: wrong verifier fails (and consumes the code), so approve a fresh code and exchange properly.
+	form := url.Values{
+		"grant_type":    {"authorization_code"},
+		"code":          {codeVal},
+		"redirect_uri":  {"http://127.0.0.1:41234/callback"},
+		"client_id":     {reg.ClientID},
+		"code_verifier": {"wrong-verifier"},
+	}
+	tokResp, err := http.PostForm(ts.URL+"/oauth/token", form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tokResp.Body.Close()
+	if tokResp.StatusCode != 400 {
+		t.Errorf("wrong pkce verifier: %d, want 400", tokResp.StatusCode)
+	}
+
+	// Approve a second code and exchange with the real verifier.
+	if code := alice.do("POST", "/api/oauth/approve", map[string]string{
+		"client_id":      reg.ClientID,
+		"redirect_uri":   "http://127.0.0.1:41234/callback",
+		"code_challenge": challenge,
+		"state":          "xyz",
+		"scope":          "mcp",
+	}, &approveResp); code != 200 {
+		t.Fatalf("second approve: %d", code)
+	}
+	u2, _ := url.Parse(approveResp.RedirectTo)
+	form.Set("code", u2.Query().Get("code"))
+	form.Set("code_verifier", verifier)
+	tokResp2, err := http.PostForm(ts.URL+"/oauth/token", form)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var tokenOut struct {
+		AccessToken  string `json:"access_token"`
+		RefreshToken string `json:"refresh_token"`
+		TokenType    string `json:"token_type"`
+	}
+	_ = json.NewDecoder(tokResp2.Body).Decode(&tokenOut)
+	tokResp2.Body.Close()
+	if tokResp2.StatusCode != 200 || tokenOut.AccessToken == "" || tokenOut.RefreshToken == "" || tokenOut.TokenType != "Bearer" {
+		t.Fatalf("token exchange: %d %+v", tokResp2.StatusCode, tokenOut)
+	}
+
+	// 8. Use the OAuth access token on /mcp.
+	if code, _ := mcpCall(t, ts.URL, tokenOut.AccessToken, 1, "ping", nil); code != 200 {
+		t.Fatalf("mcp ping with oauth token: %d", code)
+	}
+
+	// 9. Refresh token rotation keeps a single entry in /api/tokens and invalidates the old access token.
+	rtResp, err := http.PostForm(ts.URL+"/oauth/token", url.Values{
+		"grant_type":    {"refresh_token"},
+		"refresh_token": {tokenOut.RefreshToken},
+		"client_id":     {reg.ClientID},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refreshed struct {
+		AccessToken  string `json:"access_token"`
+		RefreshToken string `json:"refresh_token"`
+	}
+	_ = json.NewDecoder(rtResp.Body).Decode(&refreshed)
+	rtResp.Body.Close()
+	if rtResp.StatusCode != 200 || refreshed.AccessToken == "" || refreshed.AccessToken == tokenOut.AccessToken {
+		t.Fatalf("refresh: %d %+v", rtResp.StatusCode, refreshed)
+	}
+	if code, _ := mcpCall(t, ts.URL, tokenOut.AccessToken, 2, "ping", nil); code != 401 {
+		t.Errorf("old access token after refresh: %d, want 401", code)
+	}
+	if code, _ := mcpCall(t, ts.URL, refreshed.AccessToken, 3, "ping", nil); code != 200 {
+		t.Errorf("new access token after refresh: %d, want 200", code)
+	}
+
+	var listResp struct {
+		Tokens []mcp.Token `json:"tokens"`
+	}
+	alice.do("GET", "/api/tokens", nil, &listResp)
+	if len(listResp.Tokens) != 1 || listResp.Tokens[0].Name != "Claude Code" {
+		t.Fatalf("expected 1 OAuth token in /api/tokens, got %+v", listResp.Tokens)
+	}
+
+	// 10. Revoking in /api/tokens invalidates both the access token and refresh token.
+	if code := alice.do("DELETE", fmt.Sprintf("/api/tokens/%d", listResp.Tokens[0].ID), nil, nil); code != 204 {
+		t.Fatalf("revoke oauth token: %d", code)
+	}
+	if code, _ := mcpCall(t, ts.URL, refreshed.AccessToken, 4, "ping", nil); code != 401 {
+		t.Errorf("revoked access token: %d, want 401", code)
+	}
+	rtAfterRevoke, _ := http.PostForm(ts.URL+"/oauth/token", url.Values{
+		"grant_type":    {"refresh_token"},
+		"refresh_token": {refreshed.RefreshToken},
+	})
+	rtAfterRevoke.Body.Close()
+	if rtAfterRevoke.StatusCode != 400 {
+		t.Errorf("refresh after revoke: %d, want 400", rtAfterRevoke.StatusCode)
+	}
 }

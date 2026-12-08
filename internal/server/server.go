@@ -75,7 +75,7 @@ func New(cfg config.Config, conn *sql.DB, static fs.FS, version string) http.Han
 	}, account.NewStore(conn))
 	accounts.Register(mux)
 	days.NewHandler(daysStore).Register(mux, accounts.RequireUser)
-	mcp.NewHandler(mcp.NewTokenStore(conn), daysStore, version).Register(mux, accounts.RequireUser)
+	mcp.NewHandler(mcp.NewTokenStore(conn), daysStore, version, cfg.PublicOrigin, cfg.TrustProxy).Register(mux, accounts.RequireUser)
 
 	// Unknown API paths get a JSON 404 rather than the web page.
 	mux.Handle("/api/", httpx.HandlerFunc(func(http.ResponseWriter, *http.Request) error {
@@ -88,6 +88,7 @@ func New(cfg config.Config, conn *sql.DB, static fs.FS, version string) http.Han
 		httpx.Recover,
 		httpx.SecurityHeaders,
 		httpx.AllowApp,
+		httpx.AllowMCP,
 		httpx.CheckOrigin(cfg.PublicOrigin),
 	)
 }

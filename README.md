@@ -187,7 +187,12 @@ The language follows the device until someone picks one (the picker in Settings 
 | GET | `/api/tokens` | user | `{tokens}`: the user's personal API tokens (`id`, `name`, `prefix`, `created_at`, `last_used_at`). Not available to demo accounts. |
 | POST | `/api/tokens` | user | Body `{name}` (1–64 characters, up to 20 tokens). Creates a personal API token and returns it once (`token`). |
 | DELETE | `/api/tokens/{id}` | user | `204`. Revokes the token. |
-| POST | `/mcp` | bearer token | Streamable HTTP Model Context Protocol (JSON-RPC 2.0) endpoint exposing tools to read and update days and the thread (`list_days`, `get_day`, `get_thread`, `set_day`, `start_day`, `pause_day`, `finish_day`, `roll_day`, `set_line`). |
+| POST | `/mcp` | bearer token | Streamable HTTP Model Context Protocol (JSON-RPC 2.0) endpoint exposing tools to read and update days and the thread (`list_days`, `get_day`, `get_thread`, `set_day`, `start_day`, `pause_day`, `finish_day`, `roll_day`, `set_line`). Advertises OAuth 2.1 metadata on `401`. |
+| GET | `/.well-known/oauth-protected-resource`, `/.well-known/oauth-authorization-server` | – | OAuth 2.1 discovery metadata for MCP clients. |
+| POST | `/oauth/register` | – | RFC 7591 Dynamic Client Registration for MCP clients. |
+| GET | `/oauth/authorize` | – | OAuth 2.1 PKCE authorization entry point; redirects to the consent screen in the app. |
+| POST | `/oauth/token` | – | OAuth 2.1 token exchange (`authorization_code` with PKCE S256, and `refresh_token`). |
+| GET, POST | `/api/oauth/client`, `/api/oauth/approve` | user | Loads client info and approves an OAuth 2.1 authorization request from the consent screen. |
 | GET | `/api/downloads` | – | `{android: {url, size, updated, version, version_name, changelog?} \| null}`: the APK, while there is one (`ANDROID_APK`). `version` is its `versionCode`, which the app compares with its own. `?since=<versionCode>` keeps only the `changelog` entries newer than that. |
 | GET | `/download/thirty.apk` | – | The Android app, or `404` |
 | GET | `/healthz` | – | `{status: "ok", version}` if the database is reachable, else `503` |
@@ -196,7 +201,7 @@ Errors are `{"error": "message"}` with a matching status code. Requests that cha
 
 ### MCP
 
-Thirty exposes a stateless Streamable HTTP MCP server at `/mcp`. To connect an MCP client (such as Claude Code or Claude Desktop):
+Thirty exposes a stateless Streamable HTTP MCP server at `/mcp` with OAuth 2.1 (PKCE + Dynamic Client Registration) and personal API tokens:
 
-1. Open **Settings** in the web app and create a personal API token under **MCP**.
-2. Configure your client with the HTTP URL `https://<your-domain>/mcp` and the header `Authorization: Bearer <token>`.
+- **URL-only setup (OAuth 2.1):** Paste `https://<your-domain>/mcp` into any spec-compliant MCP client (Claude, ChatGPT, VS Code, Cursor, Gemini CLI, etc.). The client discovers `/.well-known/oauth-protected-resource`, opens Thirty in your browser to sign in and approve access, and refreshes tokens automatically. Connected clients appear in **Settings → MCP** and can be revoked there.
+- **Personal API token (for scripts or clients without OAuth):** Open **Settings → MCP**, create a token, and pass `Authorization: Bearer <token>` to `https://<your-domain>/mcp`.
