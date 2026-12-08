@@ -52,6 +52,9 @@ type Config struct {
 	// GoogleAuthURL and GoogleTokenURL are not read from the environment;
 	// tests point them at a fake Google. Empty means Google's own.
 	GoogleAuthURL, GoogleTokenURL string
+	// AllowPrivateCalendarURLs is not read from the environment; tests set it
+	// to allow fetching .ics feeds from httptest servers on loopback.
+	AllowPrivateCalendarURLs bool
 	// SMTPHost and the rest, when set, send the app's own emails: a link
 	// to confirm each new account's address. They need PublicOrigin.
 	SMTPHost     string
