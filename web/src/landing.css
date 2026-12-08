@@ -72,3 +72,14 @@
   .still-dark { width: 220px; right: -8px; }
   .still-dark .timer { font-size: 60px; }
 }
+
+/* The privacy policy (privacy.html): one readable column. */
+.landing main.landing-legal { max-width: 720px; padding-top: 32px; padding-bottom: 96px; }
+.landing-legal h1 { font-size: clamp(36px, 5vw, 52px); margin-bottom: 16px; }
+.landing-legal h2 { font-size: 24px; letter-spacing: -0.02em; margin: 40px 0 12px; }
+.landing-legal p, .landing-legal li { line-height: 1.6; }
+.landing-legal p + p { margin-top: 12px; }
+.landing-legal ul { padding-left: 1.2em; display: grid; gap: 8px; }
+.landing-legal a { color: inherit; text-decoration: underline; }
+.landing-footer { max-width: 1080px; margin: 0 auto; padding: 24px 28px 40px; color: var(--muted); font-size: 14px; }
+.landing-footer a { color: inherit; }

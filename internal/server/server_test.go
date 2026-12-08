@@ -35,10 +35,11 @@ func TestServesWebApp(t *testing.T) {
 		wantStatus                int
 	}{
 		{"/", "<title>Landing</title>", "no-cache", 200},
+		{"/privacy", "<title>Privacy</title>", "no-cache", 200},
 		{"/app/", "<title>App</title>", "no-cache", 200},
 		{"/app/thread/42", "<title>App</title>", "no-cache", 200}, // client-side route
-		{"/app?x=1", "<title>App</title>", "no-cache", 200},      // redirected to /app/?x=1
-		{"/assets", "404", "", 404},                              // no directory listings
+		{"/app?x=1", "<title>App</title>", "no-cache", 200},       // redirected to /app/?x=1
+		{"/assets", "404", "", 404},                               // no directory listings
 		{"/thread/42", "404", "", 404},                            // not under /app/
 		{"/assets/app-1.js", "console.log", "immutable", 200},
 		{"/assets/missing.js", "404", "", 404},

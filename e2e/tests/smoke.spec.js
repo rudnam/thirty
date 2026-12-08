@@ -39,3 +39,12 @@ test('the introduction at / leads to the app at /app/', async ({ page }) => {
   await page.goto('/#/somewhere');
   await expect(page).toHaveURL(/\/app\/#\/somewhere$/);
 });
+
+test('the privacy policy is at /privacy, linked from the introduction', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Privacy policy' }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy policy' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Deleting your data' })).toBeVisible();
+  await page.screenshot({ path: test.info().outputPath('privacy.png'), fullPage: true });
+});
