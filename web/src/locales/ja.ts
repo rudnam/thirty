@@ -161,6 +161,15 @@ export const ja = {
   'Your password': 'パスワード',
   'Type your email to confirm': '確認のためメールアドレスを入力',
   Delete: '削除',
+  MCP: 'MCP',
+  'Connect an AI assistant to your days with a personal API token.': '個人用APIトークンを使って、AIアシスタントをあなたの記録に接続できます。',
+  'Token name': 'トークン名',
+  'Create token': 'トークンを作成',
+  'Copy this token now. You won’t see it again.': '今すぐこのトークンをコピーしてください。再表示はできません。',
+  Copy: 'コピー',
+  Copied: 'コピーしました',
+  Dismiss: '閉じる',
+  Revoke: '取り消す',
 } as const;
 
 // The server's messages, which are written in English (internal/, the
@@ -194,4 +203,7 @@ export const jaServer = {
   "this server doesn't send email": 'このサーバーはメールを送信しません',
   'type your email address to confirm': '確認のためメールアドレスを入力してください',
   'your email is already confirmed': 'メールアドレスはすでに確認済みです',
+  'token name must be 1 to {max} characters': 'トークン名は1〜{max}文字にしてください',
+  'you can have at most {max} API tokens': 'APIトークンは最大{max}個まで作成できます',
+  'invalid token id': 'トークンIDが正しくありません',
 } as const;

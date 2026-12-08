@@ -50,6 +50,19 @@ export interface DaysPage {
   cursor: number;
 }
 
+/** A personal API token for MCP clients (secret is only returned on creation). */
+export interface ApiToken {
+  id: number;
+  name: string;
+  prefix: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export interface CreatedApiToken extends ApiToken {
+  token: string;
+}
+
 /** An error response from the API; message is safe to show the user. */
 export class ApiError extends Error {
   constructor(
@@ -98,6 +111,11 @@ export const api = {
   days: (since: number) => request<DaysPage>('GET', `/api/days?since=${since}`),
   /** Stores a whole day; answers with the day as stored, which may be a newer one. */
   putDay: (day: Day) => request<Day>('PUT', `/api/days/${day.date}`, day),
+
+  /** Personal API tokens for MCP clients. */
+  tokens: () => request<{ tokens: ApiToken[] }>('GET', '/api/tokens'),
+  createToken: (name: string) => request<CreatedApiToken>('POST', '/api/tokens', { name }),
+  deleteToken: (id: number) => request<void>('DELETE', `/api/tokens/${id}`),
 };
 
 /** A message to show for any thrown value, in the language in use. */

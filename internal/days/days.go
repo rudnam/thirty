@@ -8,6 +8,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 	"regexp"
 	"strconv"
@@ -16,15 +17,22 @@ import (
 	"unicode/utf8"
 
 	"github.com/rudnam/thirty/internal/account"
+	"github.com/rudnam/thirty/internal/db"
 	"github.com/rudnam/thirty/internal/httpx"
 )
 
 const (
-	maxTargetLen = 140
-	maxLineLen   = 280
-	// maxElapsed bounds elapsed_ms: a session can run past 30 minutes, not
+	MaxTargetLen = 140
+	MaxLineLen   = 280
+	// SessionDuration is the thirty-minute floor for a session.
+	SessionDuration = 30 * time.Minute
+	// MaxElapsed bounds elapsed_ms: a session can run past 30 minutes, not
 	// past a day.
-	maxElapsed = 24 * time.Hour
+	MaxElapsed = 24 * time.Hour
+
+	maxTargetLen = MaxTargetLen
+	maxLineLen   = MaxLineLen
+	maxElapsed   = MaxElapsed
 )
 
 // Statuses a day can be in. "rolled" means it was moved to the next day.
@@ -77,6 +85,50 @@ func scan(row interface{ Scan(...any) error }) (Day, int64, error) {
 		d.RolledFrom = &rolled.String
 	}
 	return d, seq, err
+}
+
+// Get returns the user's day for date, or db.ErrNotFound if none exists.
+func (s *Store) Get(ctx context.Context, userID int64, date string) (Day, error) {
+	d, _, err := scan(s.db.QueryRowContext(ctx,
+		`SELECT `+columns+` FROM days WHERE user_id = $1 AND date = $2`, userID, date))
+	if errors.Is(err, sql.ErrNoRows) {
+		return Day{}, db.ErrNotFound
+	}
+	return d, err
+}
+
+// List returns the user's days matching optional from/to date bounds (YYYY-MM-DD),
+// newest date first, optionally capped at limit.
+func (s *Store) List(ctx context.Context, userID int64, from, to string, limit int) ([]Day, error) {
+	query := `SELECT ` + columns + ` FROM days WHERE user_id = $1`
+	args := []any{userID}
+	if from != "" {
+		args = append(args, from)
+		query += fmt.Sprintf(` AND date >= $%d`, len(args))
+	}
+	if to != "" {
+		args = append(args, to)
+		query += fmt.Sprintf(` AND date <= $%d`, len(args))
+	}
+	query += ` ORDER BY date DESC`
+	if limit > 0 {
+		args = append(args, limit)
+		query += fmt.Sprintf(` LIMIT $%d`, len(args))
+	}
+	rows, err := s.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []Day{}
+	for rows.Next() {
+		d, _, err := scan(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, d)
+	}
+	return out, rows.Err()
 }
 
 // Since returns the user's days changed after cursor (0 for all), oldest
@@ -204,6 +256,12 @@ func clean(d *Day) error {
 	}
 	return nil
 }
+
+// IsDate reports whether s is a valid YYYY-MM-DD calendar date.
+func IsDate(s string) bool { return isDate(s) }
+
+// ValidAt reports whether s is a valid "at" value ('', a named moment, or HH:MM).
+func ValidAt(s string) bool { return atPattern.MatchString(s) }
 
 func isDate(s string) bool {
 	_, err := time.Parse(time.DateOnly, s)
