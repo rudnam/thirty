@@ -63,6 +63,24 @@ export interface CreatedApiToken extends ApiToken {
   token: string;
 }
 
+export interface CalendarStatus {
+  connected: boolean;
+  name?: string;
+  host?: string;
+}
+
+export interface CalendarInterval {
+  start: string;
+  end: string;
+}
+
+export interface CalendarFree {
+  connected: boolean;
+  busy: CalendarInterval[];
+  free: CalendarInterval[];
+  unavailable?: boolean;
+}
+
 /** An error response from the API; message is safe to show the user. */
 export class ApiError extends Error {
   constructor(
@@ -125,6 +143,16 @@ export const api = {
     ),
   oauthApprove: (body: { client_id: string; redirect_uri: string; code_challenge: string; state: string; scope: string }) =>
     request<{ redirect_to: string }>('POST', '/api/oauth/approve', body),
+
+  /** External calendar feed (.ics) for free/busy hints when choosing a time. */
+  calendar: () => request<CalendarStatus>('GET', '/api/calendar'),
+  connectCalendar: (url: string) => request<CalendarStatus>('PUT', '/api/calendar', { url }),
+  disconnectCalendar: () => request<void>('DELETE', '/api/calendar'),
+  calendarFree: (date: string, tz: string, from: string) =>
+    request<CalendarFree>(
+      'GET',
+      `/api/calendar/free?date=${encodeURIComponent(date)}&tz=${encodeURIComponent(tz)}&from=${encodeURIComponent(from)}`,
+    ),
 };
 
 /** A message to show for any thrown value, in the language in use. */

@@ -1,7 +1,7 @@
 // Settings, as in the Android app: when the named moments are, the
 // appearance, the language, and the account.
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage, type ApiToken, type CreatedApiToken, type Me } from '../../api';
+import { api, errorMessage, type ApiToken, type CalendarStatus, type CreatedApiToken, type Me } from '../../api';
 import { TabBar } from '../../components/ui';
 import { LanguagePicker } from '../../components/LanguagePicker';
 import { TimeDialog } from '../../components/TimeDialog';
@@ -77,6 +77,8 @@ export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: 
         <hr />
         {!me.demo && (
           <>
+            <CalendarSection />
+            <hr />
             <McpSection />
             <hr />
           </>
@@ -162,6 +164,98 @@ function DeleteAccount({ me, onDeleted }: { me: Me; onDeleted: () => void }) {
         </button>
       </div>
     </form>
+  );
+}
+
+function CalendarSection() {
+  const [status, setStatus] = useState<CalendarStatus | null>(null);
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    api.calendar().then(
+      (res) => {
+        if (!cancelled) setStatus(res);
+      },
+      () => {
+        // Ignore initial load error; user can still try connecting.
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function connect(e: FormEvent) {
+    e.preventDefault();
+    if (!url.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const next = await api.connectCalendar(url.trim());
+      setStatus(next);
+      setUrl('');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function disconnect() {
+    setBusy(true);
+    setError('');
+    try {
+      await api.disconnectCalendar();
+      setStatus({ connected: false });
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section aria-labelledby="calendar">
+      <h2 className="eyebrow" id="calendar">
+        {t('Calendar')}
+      </h2>
+      {status?.connected ? (
+        <div className="token-row">
+          <div className="token-meta">
+            <span className="token-name">{status.name || status.host}</span>
+            <span className="hint">{t('Connected')}</span>
+          </div>
+          <button type="button" className="quiet token-revoke" disabled={busy} onClick={disconnect}>
+            {t('Disconnect')}
+          </button>
+        </div>
+      ) : (
+        <>
+          <p className="hint">{t('Connect a calendar to see when you’re free when choosing a time.')}</p>
+          <form className="mcp-form" onSubmit={connect}>
+            <input
+              type="url"
+              value={url}
+              placeholder="https://…/basic.ics"
+              aria-label={t('Calendar link')}
+              onChange={(e) => setUrl(e.target.value)}
+            />
+            <button type="submit" className="secondary" disabled={busy || !url.trim()}>
+              {t('Connect')}
+            </button>
+          </form>
+          <p className="hint calendar-hint">{t('Works with Google, Apple, or Outlook calendar links (.ics).')}</p>
+        </>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
 

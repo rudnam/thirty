@@ -133,6 +133,7 @@ The code is split by **feature**: each one owns its SQL, HTTP handlers and page.
 | `internal/mailer/` | Sends the app's emails over SMTP (`SMTP_*`). |
 | `internal/demo/` | Fills a demo account with sample days (the Android screenshots' month and a bit, with gaps and lines), in English or Japanese, dated in the visitor's time zone. `e2e/seed` adds the same days to the preview. |
 | `internal/days/` | Feature: **the days**. Each user's days (what, when, the half hour, the line), synced whole: clients keep their own copy, `PUT` whole days, and the newest `updated_at` wins; `GET` returns what changed since a cursor. |
+| `internal/calendar/` | Feature: **calendar**. Optional `.ics` feed per user (`GET`/`PUT`/`DELETE /api/calendar`, `GET /api/calendar/free`) so `When?` can gently show free windows today. |
 | `internal/mcp/` | Feature: **MCP**. Streamable HTTP endpoint (`POST /mcp`) and personal API tokens (`/api/tokens`) so AI assistants can read and update days and the thread. |
 | `internal/server/` | Wires the features into one handler; serves the web app and the Android app's APK (`download.go`, which reads the APK's version in `apkversion.go`). Its tests run the whole API against a real database. |
 | `internal/testdb/` | Gives integration tests an empty, migrated database. |
@@ -184,6 +185,10 @@ The language follows the device until someone picks one (the picker in Settings 
 | POST | `/api/auth/app-token` | – | For the Android app: trades the one-time code from Google sign-in in the phone's browser for a session token (`internal/account/app.go`). |
 | GET | `/api/days?since=<cursor>` | user | `{days, cursor}`: the days changed after `cursor` (`0` or none: all), oldest change first, and the cursor to send next time. A day is `{date, target, at, status, elapsed_ms, run_started_at, rolled_from, completed_at, line, updated_at}`; `status` is `set`, `running`, `paused`, `timeup`, `done` or `rolled`, and `at` is `''`, `before_work`, `lunch`, `after_work`, `before_bed` or a time like `07:30`. |
 | PUT | `/api/days/{date}` | user | The day as stored. Body: the whole day. Kept only if its `updated_at` is newer than the stored one's; otherwise the stored day comes back. `400` with the reason if a field is out of bounds (what: 1–140 characters, the line: at most 280). |
+| GET | `/api/calendar` | user | `{connected, name?, host?}`: whether an external `.ics` calendar is connected (never returns the secret link). |
+| PUT | `/api/calendar` | user | Body `{url}`. Validates and fetches the `.ics` link, saves it, and returns `{connected: true, name, host}`. Not available to demo accounts. |
+| DELETE | `/api/calendar` | user | `204`. Disconnects the calendar. Not available to demo accounts. |
+| GET | `/api/calendar/free?date=YYYY-MM-DD&tz=<IANA>&from=HH:MM` | user | `{connected, busy, free, unavailable?}`: today's busy blocks and 30+ min free windows from the connected `.ics` feed. |
 | GET | `/api/tokens` | user | `{tokens}`: the user's personal API tokens (`id`, `name`, `prefix`, `created_at`, `last_used_at`). Not available to demo accounts. |
 | POST | `/api/tokens` | user | Body `{name}` (1–64 characters, up to 20 tokens). Creates a personal API token and returns it once (`token`). |
 | DELETE | `/api/tokens/{id}` | user | `204`. Revokes the token. |
