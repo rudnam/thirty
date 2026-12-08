@@ -12,8 +12,7 @@
 <!-- The site's introduction, served at /. The app itself is at /app/
      (index.html). landing.ts shows it in Japanese (each text's translation
      is in its data-ja) and reveals sections as they scroll into view;
-     without it, everything simply shows in English. The stills are drawn
-     with the app's own styles and words. -->
+     without it, everything simply shows in English. -->
 <script type="module" src="/src/landing.ts"></script>
 </head>
 <body class="landing">
@@ -31,92 +30,210 @@
 
 <main>
   <section class="landing-hero">
-    <div class="landing-pitch">
-      <h1 data-ja="1日ひとつ、<br>30分。">One thing a day,<br>30 minutes.</h1>
-      <p class="landing-lead" data-ja="今日やることをひとつ決めて、30分のタイマーを回すだけ。">Pick one thing a day and give it thirty minutes.</p>
+    <div class="landing-wrap hero-grid">
+      <div class="landing-pitch">
+        <p class="eyebrow with-dot">
+          <span class="ember-dot live" aria-hidden="true"></span>
+          <span data-ja="1日ひとつ · 30分">One thing · thirty minutes</span>
+        </p>
+        <h1 data-ja="1日ひとつ、<br><em>30分。</em>">One thing a day,<br><em>thirty minutes.</em></h1>
+        <p class="landing-lead" data-ja="今日やることをひとつ決めて、30分のタイマーを回すだけ。">Pick one thing a day and give it thirty minutes.</p>
+        <div class="landing-actions">
+          <a class="primary" href="/app/" data-ja="はじめる">Get started</a>
+          <a class="button secondary" href="/app/?demo" data-demo-hidden hidden data-ja="デモを試す">Try the demo</a>
+          <a class="quiet" href="#android" data-ja="Androidアプリ">Android app</a>
+        </div>
+      </div>
+
+      <div class="sheet" aria-label="Sample day preview" data-ja-aria="今日のプレビュー">
+        <div class="sheet-top">
+          <span class="eyebrow" data-ja="12月6日 日曜日">Sunday, December 6</span>
+          <span class="meta">06 / 30</span>
+        </div>
+
+        <ol class="recent still-recent" aria-hidden="true">
+          <li class="row-day">
+            <span class="row-date" data-ja="3 木">Thu 3</span>
+            <div class="row-body">
+              <span class="row-target" data-ja="スマホなしで散歩">Walk, no phone</span>
+              <p class="words" data-ja="川まで歩いた。水の音が思っていたより大きかった。">Walked to the river. The water was louder than I remembered.</p>
+            </div>
+          </li>
+          <li class="row-day row-gap">
+            <span class="row-date" data-ja="4 金">Fri 4</span>
+            <span class="gap-dots"><span class="gap-dot"></span></span>
+          </li>
+          <li class="row-day">
+            <span class="row-date" data-ja="5 土">Sat 5</span>
+            <div class="row-body">
+              <span class="row-target" data-ja="スケッチ">Sketch</span>
+              <p class="words" data-ja="ベランダの植物を描いた。2年ぶりの絵。下手だけど、自分のもの。">Sketched the balcony plants. First drawing in two years. Bad, but mine.</p>
+            </div>
+          </li>
+        </ol>
+
+        <div class="sheet-today">
+          <span class="eyebrow" data-ja="今日">Today</span>
+          <span class="display" id="hero-target" data-ja="ロラに電話する">Call Lola</span>
+          <span class="when-line" id="hero-when">
+            <span data-ja="仕事のあと · 18:00">After work · 6:00 pm</span><span class="faint">  ·  </span><span class="ember-text" data-ja="あと9時間55分">In 9 h 55 min</span>
+          </span>
+          <div class="chips sheet-picks" role="group" aria-label="Try picking a day" data-ja-aria="今日の予定を選んでみる">
+            <button type="button" class="chip" data-pick="0" aria-pressed="true" data-ja="ロラに電話する">Call Lola</button>
+            <button type="button" class="chip" data-pick="1" aria-pressed="false" data-ja="スケッチ">Sketch</button>
+            <button type="button" class="chip" data-pick="2" aria-pressed="false" data-ja="スマホなしで散歩">Walk, no phone</button>
+          </div>
+          <span class="primary split sheet-begin" aria-hidden="true">
+            <span data-ja="はじめる">Begin</span>
+            <span class="trailing" data-ja="30分">30 min</span>
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-session dark" aria-labelledby="session-title">
+    <div class="landing-wrap">
+      <div class="session-head reveal">
+        <h2 id="session-title" class="eyebrow faint" data-ja="静かな30分">The half hour</h2>
+        <span class="session-task">
+          <span class="ember-dot live" aria-hidden="true"></span>
+          <span id="session-target" data-ja="ロラに電話する">Call Lola</span>
+        </span>
+      </div>
+
+      <div class="session-clock reveal">
+        <span class="timer" id="session-timer">24:10</span>
+        <button type="button" class="quiet session-toggle" id="session-toggle" aria-pressed="false" data-ja="一時停止">Pause</button>
+      </div>
+
+      <div class="hairline reveal">
+        <div class="hairline-fill session-fill"></div>
+      </div>
+      <div class="meta-row reveal">
+        <span class="meta" data-ja="残り">left</span>
+        <span class="meta" data-ja="30分">30 min</span>
+      </div>
+
+      <ol class="ritual-steps reveal">
+        <li>
+          <span class="step-number">01</span>
+          <h3 data-ja="ひとつ決める">Pick one thing</h3>
+          <p class="muted" data-ja="今日やることをひとつだけ。">Just one thing for today.</p>
+        </li>
+        <li>
+          <span class="step-number">02</span>
+          <h3 data-ja="30分のタイマー">Set 30 minutes</h3>
+          <p class="muted" data-ja="時間を決めれば、その時にお知らせします。">Pick a time, and we’ll remind you.</p>
+        </li>
+        <li>
+          <span class="step-number">03</span>
+          <h3 data-ja="メモを残す">Add a note</h3>
+          <p class="muted" data-ja="任意です。その日の言葉を少しだけ。">Optional. Your words, in serif.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="landing-thread" aria-labelledby="calm-title">
+    <div class="landing-wrap">
+      <div class="thread-head reveal">
+        <h2 id="calm-title" data-ja="シンプルに、1日ずつ。">Simple, day by day.</h2>
+        <p class="landing-lead" data-ja="やった日は棒、お休みの日は点。それだけです。">Done days are bars, off days are dots. That’s it.</p>
+      </div>
+
+      <div class="ledger reveal">
+        <div class="ledger-top">
+          <div>
+            <span class="month-name" data-ja="11月">November</span>
+            <span class="month-count" data-ja="29日中22日">22 of 29 days</span>
+          </div>
+          <span class="meta ledger-hint" data-ja="日を選んでみる">Select a day</span>
+        </div>
+
+        <div class="bars ledger-bars" id="still-bars"></div>
+
+        <div class="ledger-entry" id="ledger-entry" aria-live="polite">
+          <span class="row-date" data-ja="23 月">Mon 23</span>
+          <div class="row-body">
+            <span class="row-target" data-ja="ミカに手紙を書く · 30分">Write to Mika · 30 min</span>
+            <p class="words" data-ja="紙に書く本当の手紙。3ページ。">A real letter, on paper. Three pages.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-android" id="android" aria-labelledby="android-title">
+    <div class="landing-wrap android-grid">
+      <div class="reveal">
+        <h2 id="android-title" data-ja="Androidアプリで、手元に。">Also on Android.</h2>
+        <p class="landing-lead" data-ja="オフラインでも使えて、ホーム画面ウィジェットや指定時刻のリマインダー、ロック中も動き続けるタイマーが使えます。現在はGoogle Playのテスト版として公開中です。">Offline-first, with home screen widgets, reminders at your chosen time, and a timer that keeps going when your phone is locked. Currently in testing on Google Play.</p>
+        <div class="landing-actions">
+          <a class="primary" href="https://play.google.com/apps/testing/com.rudnam.thirty" target="_blank" rel="noopener" data-ja="Google Playで入手">Get it on Google Play</a>
+        </div>
+      </div>
+
+      <div class="android-showcase reveal" aria-hidden="true">
+        <div class="widget-card">
+          <div class="widget-top">
+            <span class="eyebrow" data-ja="今日">Today</span>
+            <span class="widget-mark">
+              <span class="widget-bar"></span>
+              <span class="widget-dot"></span>
+            </span>
+          </div>
+          <span class="widget-title" data-ja="ロラに電話する">Call Lola</span>
+          <div class="widget-foot">
+            <span class="meta" data-ja="18:00 · 30分">6:00 pm · 30 min</span>
+            <div class="widget-rhythm">
+              <span class="w-bar w-h1"></span>
+              <span class="w-dot"></span>
+              <span class="w-bar w-h2"></span>
+              <span class="w-bar w-h3"></span>
+              <span class="w-bar w-h2"></span>
+              <span class="w-dot"></span>
+              <span class="w-bar w-h4"></span>
+            </div>
+          </div>
+        </div>
+
+        <ul class="spec-list">
+          <li>
+            <span class="spec-label" data-ja="オフライン対応">Offline-first</span>
+            <span class="meta" data-ja="電波がなくても記録">Works anywhere</span>
+          </li>
+          <li>
+            <span class="spec-label" data-ja="ウィジェット">Home widgets</span>
+            <span class="meta" data-ja="今日の予定とリズム">Today &amp; month rhythm</span>
+          </li>
+          <li>
+            <span class="spec-label" data-ja="タイマー通知">Lock-screen timer</span>
+            <span class="meta" data-ja="画面を閉じても継続">Keeps running locked</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="landing-close">
+    <div class="landing-wrap close-inner reveal">
+      <div class="close-mark" aria-hidden="true">
+        <span class="close-bar"></span>
+        <span class="close-dot"></span>
+      </div>
+      <h2 data-ja="今日から、はじめましょう。">Start with today.</h2>
       <div class="landing-actions">
         <a class="primary" href="/app/" data-ja="はじめる">Get started</a>
-        <a class="button secondary" href="/app/?demo" data-demo-hidden hidden data-ja="デモを試す">Try the demo</a>
-        <a class="button secondary" href="#android" data-ja="Androidアプリ">Android app</a>
+        <a class="button secondary" href="https://play.google.com/apps/testing/com.rudnam.thirty" target="_blank" rel="noopener" data-ja="Google Playで入手">Get it on Google Play</a>
       </div>
-    </div>
-
-    <!-- A still of the app: the day, chosen, under the days before it. -->
-    <div class="still" aria-hidden="true">
-      <div class="still-paper">
-        <span class="eyebrow" data-ja="12月6日 日曜日">Sunday, December 6</span>
-        <ol class="recent still-recent">
-          <li class="row-day"><span class="row-date" data-ja="3 木">Thu 3</span><div class="row-body"><span class="row-target" data-ja="スマホなしで散歩">Walk, no phone</span><p class="words" data-ja="川まで歩いた。水の音が思っていたより大きかった。">Walked to the river. The water was louder than I remembered.</p></div></li>
-          <li class="row-day row-gap"><span class="row-date" data-ja="4 金">Fri 4</span><span class="gap-dots"><span class="gap-dot"></span></span></li>
-          <li class="row-day"><span class="row-date" data-ja="5 土">Sat 5</span><div class="row-body"><span class="row-target" data-ja="スケッチ">Sketch</span><p class="words" data-ja="ベランダの植物を描いた。2年ぶりの絵。下手だけど、自分のもの。">Sketched the balcony plants. First drawing in two years. Bad, but mine.</p></div></li>
-        </ol>
-        <span class="eyebrow" data-ja="今日">Today</span>
-        <span class="display" data-ja="ロラに電話する">Call Lola</span>
-        <span class="when-line"><span data-ja="仕事のあと · 18:00">After work · 6:00 pm</span><span class="faint">  ·  </span><span class="ember-text" data-ja="あと9時間55分">In 9 h 55 min</span></span>
-        <span class="primary split"><span data-ja="はじめる">Begin</span><span class="trailing" data-ja="30分">30 min</span></span>
-      </div>
-      <div class="still-dark dark">
-        <span class="eyebrow faint" data-ja="ロラに電話する">Call Lola</span>
-        <span class="timer">24:10</span>
-        <div class="hairline"><div class="hairline-fill still-fill"></div></div>
-        <span class="meta-row"><span class="meta" data-ja="残り">left</span><span class="meta" data-ja="30分">30 min</span></span>
-      </div>
-    </div>
-  </section>
-
-  <section class="landing-section" id="how" aria-labelledby="how-title">
-    <h2 id="how-title" class="reveal" data-ja="しくみ">How it works</h2>
-    <ol class="landing-steps">
-      <li class="reveal">
-        <span class="step-number">1</span>
-        <h3 data-ja="ひとつ決める">Pick one thing</h3>
-        <p class="muted" data-ja="今日やることをひとつだけ。">Just one thing for today.</p>
-      </li>
-      <li class="reveal">
-        <span class="step-number">2</span>
-        <h3 data-ja="30分のタイマー">Set 30 minutes</h3>
-        <p class="muted" data-ja="時間を決めれば、その時にお知らせします。">Pick a time, and we’ll remind you.</p>
-      </li>
-      <li class="reveal">
-        <span class="step-number">3</span>
-        <h3 data-ja="メモを残す">Add a note</h3>
-        <p class="muted" data-ja="任意です。">Optional.</p>
-      </li>
-    </ol>
-  </section>
-
-  <section class="landing-section landing-calm" aria-labelledby="calm-title">
-    <div class="reveal">
-      <h2 id="calm-title" data-ja="シンプルに、<br>1日ずつ。">Simple,<br>day by day.</h2>
-      <p class="landing-lead" data-ja="やった日は棒、お休みの日は点。それだけです。">Done days are bars, off days are dots. That’s it.</p>
-    </div>
-    <div class="still-month reveal" aria-hidden="true">
-      <span class="month-name" data-ja="11月">November</span>
-      <span class="month-count" data-ja="29日中22日">22 of 29 days</span>
-      <div class="bars" id="still-bars"></div>
-    </div>
-  </section>
-
-  <section class="landing-section landing-android" id="android" aria-labelledby="android-title">
-    <div class="reveal">
-      <h2 id="android-title" data-ja="Androidアプリで、手元に。">Also on Android.</h2>
-      <p class="landing-lead" data-ja="オフラインでも使えて、ホーム画面ウィジェットや指定時刻のリマインダー、ロック中も動き続けるタイマーが使えます。現在はGoogle Playのテスト版として公開中です。">Offline-first, with home screen widgets, reminders at your chosen time, and a timer that keeps going when your phone is locked. Currently in testing on Google Play.</p>
-      <div class="landing-actions">
-        <a class="primary" href="https://play.google.com/apps/testing/com.rudnam.thirty" target="_blank" rel="noopener" data-ja="Google Playで入手">Get it on Google Play</a>
-      </div>
-    </div>
-  </section>
-
-  <section class="landing-close reveal">
-    <h2 data-ja="今日から、はじめましょう。">Start with today.</h2>
-    <div class="landing-actions">
-      <a class="primary" href="/app/" data-ja="はじめる">Get started</a>
-      <a class="button secondary" href="https://play.google.com/apps/testing/com.rudnam.thirty" target="_blank" rel="noopener" data-ja="Google Playで入手">Get it on Google Play</a>
     </div>
   </section>
 </main>
+
 <footer class="landing-footer">
   <a href="/privacy" data-ja="プライバシーポリシー">Privacy policy</a>
+  <span class="meta">Thirty</span>
 </footer>
 </body>
 </html>
