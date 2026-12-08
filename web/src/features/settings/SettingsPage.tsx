@@ -227,7 +227,7 @@ function McpSection() {
       <h2 className="eyebrow" id="mcp">
         {t('MCP')}
       </h2>
-      <p className="hint">{t('Connect an AI assistant to your days with a personal API token.')}</p>
+      <p className="hint">{t('Paste this URL into your MCP client to sign in, or create a personal token below.')}</p>
       <div className="mcp-endpoint">
         <code>{endpoint}</code>
         <button type="button" className="quiet" onClick={() => copyText('url', endpoint)}>

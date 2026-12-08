@@ -162,7 +162,7 @@ export const ja = {
   'Type your email to confirm': '確認のためメールアドレスを入力',
   Delete: '削除',
   MCP: 'MCP',
-  'Connect an AI assistant to your days with a personal API token.': '個人用APIトークンを使って、AIアシスタントをあなたの記録に接続できます。',
+  'Paste this URL into your MCP client to sign in, or create a personal token below.': 'このURLをMCPクライアントに貼り付けてログインするか、下の個人用トークンを作成してください。',
   'Token name': 'トークン名',
   'Create token': 'トークンを作成',
   'Copy this token now. You won’t see it again.': '今すぐこのトークンをコピーしてください。再表示はできません。',
@@ -170,6 +170,11 @@ export const ja = {
   Copied: 'コピーしました',
   Dismiss: '閉じる',
   Revoke: '取り消す',
+  'Connect MCP client': 'MCPクライアントを接続',
+  'Connect {client}': '{client} を接続',
+  '{client} wants to read and update your days in Thirty as {email}.': '{client} が {email} としてThirtyの記録を読み書きしようとしています。',
+  'Demo accounts cannot connect MCP clients. Create an account to use MCP.': 'デモアカウントではMCPクライアントを接続できません。使うにはアカウントを作成してください。',
+  Allow: '許可',
 } as const;
 
 // The server's messages, which are written in English (internal/, the
@@ -206,4 +211,6 @@ export const jaServer = {
   'token name must be 1 to {max} characters': 'トークン名は1〜{max}文字にしてください',
   'you can have at most {max} API tokens': 'APIトークンは最大{max}個まで作成できます',
   'invalid token id': 'トークンIDが正しくありません',
+  'unknown client or redirect_uri': '不明なクライアント、またはリダイレクトURIです',
+  'invalid code_challenge': 'code_challenge が正しくありません',
 } as const;

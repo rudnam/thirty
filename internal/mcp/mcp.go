@@ -3,6 +3,7 @@ package mcp
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"mime"
 	"net/http"
@@ -24,28 +25,55 @@ var supportedProtocolVersions = []string{
 const serverInstructions = "Thirty helps you choose one thing each day to do on purpose for 30 minutes, " +
 	"and optionally record a one-line reflection afterward. Dates use YYYY-MM-DD format."
 
-// Handler serves the /api/tokens management endpoints and the /mcp Streamable HTTP endpoint.
+// Handler serves the /api/tokens management endpoints, the /mcp Streamable HTTP endpoint,
+// and the OAuth 2.1 discovery, registration, authorization, and token endpoints.
 type Handler struct {
-	tokens  *TokenStore
-	days    *days.Store
-	version string
-	now     func() time.Time
+	tokens       *TokenStore
+	days         *days.Store
+	version      string
+	publicOrigin string
+	trustProxy   bool
+	oauthLimit   *httpx.RateLimiter
+	now          func() time.Time
 }
 
-func NewHandler(tokens *TokenStore, daysStore *days.Store, version string) *Handler {
+func NewHandler(tokens *TokenStore, daysStore *days.Store, version, publicOrigin string, trustProxy bool) *Handler {
 	return &Handler{
-		tokens:  tokens,
-		days:    daysStore,
-		version: version,
-		now:     time.Now,
+		tokens:       tokens,
+		days:         daysStore,
+		version:      version,
+		publicOrigin: strings.TrimSuffix(publicOrigin, "/"),
+		trustProxy:   trustProxy,
+		oauthLimit:   httpx.NewRateLimiter(20, time.Minute),
+		now:          time.Now,
 	}
 }
 
-// Register mounts token CRUD routes (behind requireUser) and the Bearer-authenticated /mcp endpoint.
+func (h *Handler) originFor(r *http.Request) string {
+	if h.publicOrigin != "" {
+		return h.publicOrigin
+	}
+	scheme := "http"
+	if r.TLS != nil || (h.trustProxy && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")) {
+		scheme = "https"
+	}
+	return scheme + "://" + r.Host
+}
+
+// Register mounts token CRUD routes (behind requireUser), OAuth 2.1 routes, and /mcp.
 func (h *Handler) Register(mux *http.ServeMux, requireUser func(http.Handler) http.Handler) {
 	mux.Handle("GET /api/tokens", requireUser(httpx.HandlerFunc(h.listTokens)))
 	mux.Handle("POST /api/tokens", requireUser(httpx.HandlerFunc(h.createToken)))
 	mux.Handle("DELETE /api/tokens/{id}", requireUser(httpx.HandlerFunc(h.deleteToken)))
+
+	mux.Handle("GET /.well-known/oauth-protected-resource", httpx.HandlerFunc(h.protectedResourceMetadata))
+	mux.Handle("GET /.well-known/oauth-protected-resource/mcp", httpx.HandlerFunc(h.protectedResourceMetadata))
+	mux.Handle("GET /.well-known/oauth-authorization-server", httpx.HandlerFunc(h.authorizationServerMetadata))
+	mux.Handle("POST /oauth/register", h.rateLimitedOAuth(h.registerClient))
+	mux.HandleFunc("GET /oauth/authorize", h.authorize)
+	mux.Handle("POST /oauth/token", h.rateLimitedOAuth(h.tokenEndpoint))
+	mux.Handle("GET /api/oauth/client", requireUser(httpx.HandlerFunc(h.oauthClientInfo)))
+	mux.Handle("POST /api/oauth/approve", requireUser(httpx.HandlerFunc(h.oauthApprove)))
 
 	mux.HandleFunc("POST /mcp", h.handleMCP)
 	mux.HandleFunc("GET /mcp", h.methodNotAllowed)
@@ -96,7 +124,7 @@ func (h *Handler) handleMCP(w http.ResponseWriter, r *http.Request) {
 	token, _ := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	userID, err := h.tokens.Authenticate(r.Context(), token)
 	if errors.Is(err, db.ErrNotFound) {
-		w.Header().Set("WWW-Authenticate", "Bearer")
+		w.Header().Set("WWW-Authenticate", fmt.Sprintf("Bearer resource_metadata=%q", h.originFor(r)+"/.well-known/oauth-protected-resource"))
 		httpx.WriteError(w, http.StatusUnauthorized, "valid API token required")
 		return
 	}
