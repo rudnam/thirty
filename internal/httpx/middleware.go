@@ -37,7 +37,7 @@ func SecurityHeaders(next http.Handler) http.Handler {
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "same-origin")
 		h.Set("X-Frame-Options", "DENY")
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		if strings.HasPrefix(r.URL.Path, "/api/") || r.URL.Path == "/mcp" {
 			h.Set("Cache-Control", "no-store")
 		}
 		next.ServeHTTP(w, r)
@@ -82,6 +82,9 @@ func CheckOrigin(publicOrigin string) func(http.Handler) http.Handler {
 			switch r.Method {
 			case http.MethodGet, http.MethodHead, http.MethodOptions:
 			default:
+				if r.URL.Path == "/mcp" {
+					break // authenticated solely by Bearer token, never cookies
+				}
 				if origin := r.Header.Get("Origin"); origin != "" {
 					if !sameOrigin(origin, r.Host, publicOrigin) {
 						WriteError(w, http.StatusForbidden, "cross-origin request refused")

@@ -1,7 +1,7 @@
 // Settings, as in the Android app: when the named moments are, the
 // appearance, the language, and the account.
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, errorMessage, type Me } from '../../api';
+import { api, errorMessage, type ApiToken, type CreatedApiToken, type Me } from '../../api';
 import { TabBar } from '../../components/ui';
 import { LanguagePicker } from '../../components/LanguagePicker';
 import { t } from '../../i18n';
@@ -81,6 +81,12 @@ export function SettingsPage({ me, onSignOut, onDeleted }: { me: Me; onSignOut: 
           </div>
         </section>
         <hr />
+        {!me.demo && (
+          <>
+            <McpSection />
+            <hr />
+          </>
+        )}
         <section aria-labelledby="account">
           <h2 className="eyebrow" id="account">
             {t('Account')}
@@ -151,5 +157,130 @@ function DeleteAccount({ me, onDeleted }: { me: Me; onDeleted: () => void }) {
         </button>
       </div>
     </form>
+  );
+}
+
+function McpSection() {
+  const [tokens, setTokens] = useState<ApiToken[]>([]);
+  const [name, setName] = useState('');
+  const [created, setCreated] = useState<CreatedApiToken | null>(null);
+  const [copied, setCopied] = useState<'url' | 'token' | null>(null);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const endpoint = `${window.location.origin}/mcp`;
+
+  useEffect(() => {
+    let cancelled = false;
+    api.tokens().then(
+      (res) => {
+        if (!cancelled) setTokens(res.tokens);
+      },
+      (err) => {
+        if (!cancelled) setError(errorMessage(err));
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  async function copyText(kind: 'url' | 'token', text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(kind);
+      window.setTimeout(() => setCopied((c) => (c === kind ? null : c)), 2000);
+    } catch {
+      // Clipboard may be unavailable; text remains selectable.
+    }
+  }
+
+  async function create(e: FormEvent) {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    setError('');
+    try {
+      const tok = await api.createToken(name.trim());
+      setCreated(tok);
+      setTokens((prev) => [{ id: tok.id, name: tok.name, prefix: tok.prefix, created_at: tok.created_at, last_used_at: tok.last_used_at }, ...prev]);
+      setName('');
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function revoke(id: number) {
+    setError('');
+    try {
+      await api.deleteToken(id);
+      setTokens((prev) => prev.filter((tok) => tok.id !== id));
+      if (created?.id === id) setCreated(null);
+    } catch (err) {
+      setError(errorMessage(err));
+    }
+  }
+
+  return (
+    <section aria-labelledby="mcp">
+      <h2 className="eyebrow" id="mcp">
+        {t('MCP')}
+      </h2>
+      <p className="hint">{t('Connect an AI assistant to your days with a personal API token.')}</p>
+      <div className="mcp-endpoint">
+        <code>{endpoint}</code>
+        <button type="button" className="quiet" onClick={() => copyText('url', endpoint)}>
+          {copied === 'url' ? t('Copied') : t('Copy')}
+        </button>
+      </div>
+      <form className="mcp-form" onSubmit={create}>
+        <input
+          type="text"
+          value={name}
+          maxLength={64}
+          placeholder="Claude Code"
+          aria-label={t('Token name')}
+          onChange={(e) => setName(e.target.value)}
+        />
+        <button type="submit" className="secondary" disabled={busy || !name.trim()}>
+          {t('Create token')}
+        </button>
+      </form>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {created && (
+        <div className="notice token-notice" role="status">
+          <p>{t('Copy this token now. You won’t see it again.')}</p>
+          <code className="token-secret">{created.token}</code>
+          <div className="notice-actions">
+            <button type="button" className="quiet" onClick={() => copyText('token', created.token)}>
+              {copied === 'token' ? t('Copied') : t('Copy')}
+            </button>
+            <button type="button" className="quiet" onClick={() => setCreated(null)}>
+              {t('Dismiss')}
+            </button>
+          </div>
+        </div>
+      )}
+      {tokens.length > 0 && (
+        <ul className="token-list">
+          {tokens.map((tok) => (
+            <li key={tok.id} className="token-row">
+              <div className="token-meta">
+                <span className="token-name">{tok.name}</span>
+                <span className="hint token-prefix">{tok.prefix}…</span>
+              </div>
+              <button type="button" className="quiet token-revoke" onClick={() => revoke(tok.id)}>
+                {t('Revoke')}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

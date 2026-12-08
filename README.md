@@ -133,6 +133,7 @@ The code is split by **feature**: each one owns its SQL, HTTP handlers and page.
 | `internal/mailer/` | Sends the app's emails over SMTP (`SMTP_*`). |
 | `internal/demo/` | Fills a demo account with sample days (the Android screenshots' month and a bit, with gaps and lines), in English or Japanese, dated in the visitor's time zone. `e2e/seed` adds the same days to the preview. |
 | `internal/days/` | Feature: **the days**. Each user's days (what, when, the half hour, the line), synced whole: clients keep their own copy, `PUT` whole days, and the newest `updated_at` wins; `GET` returns what changed since a cursor. |
+| `internal/mcp/` | Feature: **MCP**. Streamable HTTP endpoint (`POST /mcp`) and personal API tokens (`/api/tokens`) so AI assistants can read and update days and the thread. |
 | `internal/server/` | Wires the features into one handler; serves the web app and the Android app's APK (`download.go`, which reads the APK's version in `apkversion.go`). Its tests run the whole API against a real database. |
 | `internal/testdb/` | Gives integration tests an empty, migrated database. |
 | `web/src/` | The React app: `api.ts` (typed API client), `App.tsx` (sign-in gate and pages), `components/` (`ui.tsx`: the design system's pill, chips, hairline, line icons), and `features/`: `today/` (the day's moments; `model.ts`, the day's rules ported from `android/core/model`; `store.ts`, the browser's copy of the days in `localStorage`, synced with `/api/days`; `text.ts`, dates and times), `thread/` and `settings/` (the moments' times, appearance, language, the account; kept in this browser). `styles.css` holds the Android app's tokens. `i18n.tsx`, `language.ts` and `locales/ja.ts` translate it (below). |
@@ -183,8 +184,19 @@ The language follows the device until someone picks one (the picker in Settings 
 | POST | `/api/auth/app-token` | – | For the Android app: trades the one-time code from Google sign-in in the phone's browser for a session token (`internal/account/app.go`). |
 | GET | `/api/days?since=<cursor>` | user | `{days, cursor}`: the days changed after `cursor` (`0` or none: all), oldest change first, and the cursor to send next time. A day is `{date, target, at, status, elapsed_ms, run_started_at, rolled_from, completed_at, line, updated_at}`; `status` is `set`, `running`, `paused`, `timeup`, `done` or `rolled`, and `at` is `''`, `before_work`, `lunch`, `after_work`, `before_bed` or a time like `07:30`. |
 | PUT | `/api/days/{date}` | user | The day as stored. Body: the whole day. Kept only if its `updated_at` is newer than the stored one's; otherwise the stored day comes back. `400` with the reason if a field is out of bounds (what: 1–140 characters, the line: at most 280). |
+| GET | `/api/tokens` | user | `{tokens}`: the user's personal API tokens (`id`, `name`, `prefix`, `created_at`, `last_used_at`). Not available to demo accounts. |
+| POST | `/api/tokens` | user | Body `{name}` (1–64 characters, up to 20 tokens). Creates a personal API token and returns it once (`token`). |
+| DELETE | `/api/tokens/{id}` | user | `204`. Revokes the token. |
+| POST | `/mcp` | bearer token | Streamable HTTP Model Context Protocol (JSON-RPC 2.0) endpoint exposing tools to read and update days and the thread (`list_days`, `get_day`, `get_thread`, `set_day`, `start_day`, `pause_day`, `finish_day`, `roll_day`, `set_line`). |
 | GET | `/api/downloads` | – | `{android: {url, size, updated, version, version_name, changelog?} \| null}`: the APK, while there is one (`ANDROID_APK`). `version` is its `versionCode`, which the app compares with its own. `?since=<versionCode>` keeps only the `changelog` entries newer than that. |
 | GET | `/download/thirty.apk` | – | The Android app, or `404` |
 | GET | `/healthz` | – | `{status: "ok", version}` if the database is reachable, else `503` |
 
 Errors are `{"error": "message"}` with a matching status code. Requests that change data must come from the site itself (the `Origin` check) or carry the Android app's bearer token, and the session cookie is `HttpOnly` and `SameSite=Lax`.
+
+### MCP
+
+Thirty exposes a stateless Streamable HTTP MCP server at `/mcp`. To connect an MCP client (such as Claude Code or Claude Desktop):
+
+1. Open **Settings** in the web app and create a personal API token under **MCP**.
+2. Configure your client with the HTTP URL `https://<your-domain>/mcp` and the header `Authorization: Bearer <token>`.
