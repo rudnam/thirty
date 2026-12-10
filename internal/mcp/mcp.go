@@ -182,7 +182,14 @@ func (h *Handler) handleMCP(w http.ResponseWriter, r *http.Request) {
 			"capabilities":    map[string]any{"tools": map[string]any{}},
 			"serverInfo": map[string]any{
 				"name":    "thirty",
+				"title":   "Thirty",
 				"version": h.version,
+				// Icons an MCP client may show for this connector (MCP 2025-11-25);
+				// clients that predate the field ignore it.
+				"icons": []map[string]any{
+					{"src": h.originFor(r) + "/icon.svg", "mimeType": "image/svg+xml", "sizes": []string{"any"}},
+					{"src": h.originFor(r) + "/icon-192.png", "mimeType": "image/png", "sizes": []string{"192x192"}},
+				},
 			},
 			"instructions": serverInstructions,
 		})
